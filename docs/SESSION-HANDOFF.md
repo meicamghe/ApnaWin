@@ -415,7 +415,7 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Bounded updater input and decrypted catalog size (16 MiB Base64 envelope; 12 MiB ciphertext/plaintext).
 - The input reader uses a bounded read rather than unbounded file reads.
 - Deeply nested JSON is rejected as a controlled validation failure.
-- Credential-bearing output now uses a same-directory temporary file, owner-only creation permissions, fsync, and atomic replacement; a destination symlink is replaced rather than followed.
+- Credential-bearing output now uses a same-directory temporary file, owner-only creation permissions, fsync, and atomic replacement; a destination symlink is replaced rather than followed. POSIX uses mode 0600; Windows inherits the destination directory ACL, so that directory must be appropriately restricted.
 - Added regression tests for all of these behaviors. They are authored, not executed.
 - No raw catalog, credentials, payload data, or endpoint values were added to the repository.
 
