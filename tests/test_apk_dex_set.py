@@ -90,6 +90,7 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     assert report["per_apk"][0]["dex_members"] == [
         {"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}
     ]
+    assert report["per_apk"][0]["dex_member_inventory_verified"] is True
     assert report["per_apk"][0]["native_library_inspection"]["native_code_executed"] is False
     assert report["package_name"] == "com.example"
     assert report["manifest_services"] == [".vpn.TunnelService"]
@@ -163,7 +164,7 @@ def test_split_set_aggregates_process_builder_start_without_instance_claim(tmp_p
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "b" * 64, "dex_members": [], "native_libraries": []},
+        lambda path: {"sha256": "b" * 64, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}], "native_libraries": []},
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -246,7 +247,7 @@ def test_split_set_rejects_conflicting_service_class_resolution(tmp_path, monkey
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "c" * 64, "dex_members": [], "native_libraries": []},
+        lambda path: {"sha256": "c" * 64, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}], "native_libraries": []},
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -266,3 +267,36 @@ def test_split_set_rejects_conflicting_service_class_resolution(tmp_path, monkey
     monkeypatch.setattr(apk_dex_set, "inspect_apk_dex", inspect)
     with pytest.raises(ValueError, match="resolve the same manifest service inconsistently"):
         apk_dex_set.inspect_apk_dex_set([base, split])
+
+
+def test_split_set_rejects_inventory_and_apkanalyzer_dex_disagreement(tmp_path, monkeypatch):
+    base = tmp_path / "base.apk"
+    base.write_bytes(b"placeholder")
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_manifest",
+        lambda path, **kwargs: _manifest([".vpn.TunnelService"]),
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_inventory",
+        lambda path: {
+            "sha256": "e" * 64,
+            "dex_members": [
+                {"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}
+            ],
+            "native_libraries": [],
+        },
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_native_libraries",
+        lambda path, libraries: {"libraries": [], "native_code_executed": False},
+    )
+    def inspect_mismatch(path, manifest_services, **kwargs):
+        result = _dex(manifest_services[0], False)
+        result["dex_files"] = ["classes2.dex"]
+        return result
+    monkeypatch.setattr(apk_dex_set, "inspect_apk_dex", inspect_mismatch)
+    with pytest.raises(ValueError, match="disagree on DEX members"):
+        apk_dex_set.inspect_apk_dex_set([base])
