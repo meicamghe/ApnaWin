@@ -111,3 +111,12 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Each split report now includes the full APK SHA-256 and bounded native-library inspection results, including exact member path and SHA-256 for every successfully parsed ELF.
 - This links DEX/service findings to the exact APK bytes and ABI-specific native members in one report, reducing the risk of attributing a separately analyzed binary to the wrong split or ABI.
 - Added deterministic tests for the new report fields and patched test seams for inventory/native inspection. The tests were authored but not executed in this environment.
+
+
+## DEX-member provenance — 2026-11-29
+
+- `inspect_apk` now reports a bounded SHA-256 and uncompressed byte size for each exact `classes*.dex` ZIP member, alongside the APK-wide hash. DEX members are streamed in 1 MiB chunks; no member is written to disk or returned as raw content.
+- DEX member count is capped at 128 and each member remains subject to the existing per-entry uncompressed-size ceiling. ZIP CRC/stream errors fail the inventory rather than yielding a partial digest.
+- `inspect_apk_dex_set` carries this list into each split's provenance record. Its schema is now `apnawin-apk-dex-split-set-v3`; the underlying APK inventory schema is `apnawin-apk-inventory-v2`.
+- This identifies the exact DEX bytes for future cross-split class-origin and LIAPP payload investigations. It does not itself recover missing classes or prove that a DEX was loaded at runtime.
+- Tests were updated for deterministic DEX hashes and split propagation; they have not been executed in this environment.
