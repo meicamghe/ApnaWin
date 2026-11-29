@@ -129,3 +129,10 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Added a deterministic mismatch test and updated synthetic split fixtures. Tests have not been executed here.
 - Rechecked the branch's recursive Git tree. It contains `APNA-APKs/split_config.arm64_v8a.apk` (22,193,156 bytes; Git blob SHA-1 `a0ebce9d509dd5e1371705e729037abff8a097ba`), `libsalamander.so` (8,352,128 bytes; blob `b5110da8931109c8da5811d77f87b63cfec5e560`), and `libudpqtwo.so` (17,924,504 bytes; blob `32d48b1e31571102603a1a5128d40e85ac7c77aa`). These are Git object SHA-1 identifiers, **not** file SHA-256 digests; they must not be used as ELF/APK member identity proofs.
 - Binary contents could not be read through the available GitHub text-file interface during this pass. Therefore no claim is made that the ABI split was parsed, that its native member hashes match standalone binaries, or that it contains a particular class/payload.
+
+
+## Catalog summary redaction hardening — 2026-11-29
+
+- `catalog_summary` now emits only a numeric version label and allowlisted catalog category/method labels. Unknown, malformed, non-string, or arbitrary labels collapse to `unknown`; they are not echoed into the structural summary.
+- Added regression tests for host-like labels, credential-like labels, and non-string JSON values. Tests are authored but not executed in this environment.
+- This is output redaction hardening only; it does not change the recovered decryption transform or interpret any payload as a live protocol.
