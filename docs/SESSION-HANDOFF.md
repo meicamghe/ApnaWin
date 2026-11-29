@@ -281,3 +281,14 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Both worker config writers use PrintWriter(File), println, flush, and close. Exact paths, commands, worker code-item offsets, and limitations are in docs/reverse-engineering/xray-and-udp-engine-launch-trace-2026-11-29.md.
 - The app's XRayDNSService and SocksDNSService class definitions remain absent from the primary DEX class-def table; LIAPP dynamic loading is a plausible delivery mechanism, not proof of the actual payload location.
 - No native binary was executed; no CI, Windows build, SSH changes, merge, or main-branch modification.
+
+
+### Live updater catalog decryption and protocol taxonomy — 2026-11-29
+
+- Recovered the app's updater crypto from primary DEX class LAn: Base64 decode via LvC0.J, UTF-8 key string stored in LAn.a, key zero-padded to 16 bytes, little-endian 32-bit words, XXTEA-shaped MX, and non-standard delta 0x9E5729B1. The standard XXTEA delta 0x9E3779B9 does not work. LAn.f validates the final plaintext length trailer.
+- Independently decrypted the bundled assets/janur.json (catalog version 580, 44 free server records, 623 payload records) and the live updater resource /updater/6aa1acd5d8b2b25e6884eae4483e57 (405,600 Base64 characters -> 304,200 ciphertext bytes -> 304,196 plaintext JSON bytes; plaintext SHA-256 6b40e4ee1a70489e4d6b52d019a9976deb680ab59158103fe6fdf278c44d87e0).
+- Live catalog version 870 contains 50 free servers, zero premium/VIP/private servers, and 646 payload records. Categories: ocsnormal 289, ocsws 180, ocscf 114, ocszafar 25, ocsudp 16, ocsshadow 6, ocsxray 5, ocsv2ray 4, ocstrojanworker 3, ocslatin 2, ocsfb 1, ocshttp 1. Full method breakdown and schema are in docs/reverse-engineering/updater-catalog-crypto-and-protocol-taxonomy-2026-11-29.md.
+- Important correction: the earlier statement “no Trojan template in the primary DEX” remains true only for the recovered DEX string templates; it does not imply no Trojan-related support in the live catalog. The current catalog has three records categorized ocstrojanworker. This is category evidence, not yet proof of wire protocol or runtime worker behavior.
+- The current catalog has 16 ocsudp records, six ocsshadow records, five ocsxray records, and four ocsv2ray records. These categories align with the separate app selectors and worker traces but still require callsite-to-runtime confirmation.
+- Added tools/decrypt_apnawin_catalog.py (summary-only by default; optional decrypted JSON output is owner-only mode 0600) and tests/test_catalog_crypto.py. Tests cover round-trip, Base64 whitespace, credential-redacted summary, wrong-key rejection and malformed input. The local prototype passed the same cases; repository pytest has not yet been run.
+- No decrypted catalog, server host, credential, certificate or raw payload was committed. No SSH changes, Windows build, CI run, merge, or main-branch modification.
