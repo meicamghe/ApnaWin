@@ -208,7 +208,7 @@ Recovered Xray JSON template families in this worker:
 - VMess: WebSocket with TLS and without TLS.
 - Shadowsocks: TCP.
 - The templates include local SOCKS/HTTP inbounds, DNS, routing, and direct/block outbounds. A `vmess://` prefix also appears in the same parsing path.
-- No Trojan or Hysteria literal/template was found among the 287 recovered primary-DEX LSParanoid strings. This is a bounded negative result only; it does not exclude support in another split, dynamically loaded DEX, or native code.
+- No Trojan or Hysteria literal/template was found among the 287 recovered primary-DEX LSParanoid strings. This is a bounded negative result only. A later live updater catalog decryption recovered three records in category `ocstrojanworker`; that establishes a Trojan-worker catalog category, not the wire protocol or runtime implementation. See `docs/reverse-engineering/updater-catalog-crypto-and-protocol-taxonomy-2026-11-29.md`.
 
 ### SocksDNSService-related UDP client worker
 
@@ -233,3 +233,19 @@ The local focused instruction walker traversed 49,498 defined methods (46,106 wi
 - No APK code/native binary was executed; no CI, Windows build, SSH change, or merge was performed.
 
 See the focused report: `docs/reverse-engineering/xray-and-udp-engine-launch-trace-2026-11-29.md`.
+
+
+## Updater catalog cryptography and live protocol taxonomy — 2026-11-29
+
+The primary DEX's obfuscated class `LAn;` implements the updater catalog decoder. `LAn.c(String,String)` calls `LvC0.J(String)` to Base64-decode the response, converts its second argument to UTF-8, and calls `LAn.b(byte[],byte[])`. The class initializer recovers and stores the static key string `...|...`; `LAn.b` zero-pads it to 16 bytes. The byte-array transform packs little-endian 32-bit words and uses an XXTEA-shaped round function, but the delta is the custom constant `0x9E5729B1`, not standard XXTEA's `0x9E3779B9`. The decrypted final word is validated as the original byte length and removed with padding.
+
+Two independent artifacts validate the implementation:
+
+- Bundled `assets/janur.json`: decrypted successfully, version `580`, 44 free-server records and 623 payload records.
+- Live updater resource `/updater/6aa1acd5d8b2b25e6884eae4483e57`: 405,600 Base64 characters, 304,200 ciphertext bytes, 304,196 plaintext JSON bytes, SHA-256 `6b40e4ee1a70489e4d6b52d019a9976deb680ab59158103fe6fdf278c44d87e0`, catalog version `870`, 50 free-server records and 646 payload records.
+
+The live catalog's payload category counts are: `ocsnormal` 289, `ocsws` 180, `ocscf` 114, `ocszafar` 25, `ocsudp` 16, `ocsshadow` 6, `ocsxray` 5, `ocsv2ray` 4, `ocstrojanworker` 3, `ocslatin` 2, `ocsfb` 1, and `ocshttp` 1. The focused report contains per-category method counts and the field schema. Server records include credential-bearing fields; none of their values, nor host lists or decrypted payload bodies, are stored in the repository.
+
+This corrects the scope of earlier negative findings: no Trojan template was found in the primary DEX strings, but the live catalog contains three records labeled `ocstrojanworker`. The label is not sufficient to prove a particular wire protocol or successful runtime engine. Similarly, the `ocsudp`, `ocsshadow`, `ocsxray`, and `ocsv2ray` categories are catalog taxonomy; their precise runtime mappings still need callsite tracing.
+
+A reusable local tool now exists at `tools/decrypt_apnawin_catalog.py`. It prints redacted structural summaries by default and only writes decrypted JSON when explicitly requested, using owner-only file permissions. Unit tests are in `tests/test_catalog_crypto.py`; repository-wide tests have not yet been run.
