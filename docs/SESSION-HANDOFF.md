@@ -364,3 +364,9 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 
 - Hardened `tools/decrypt_apnawin_catalog.py` so the structural summary returns only numeric catalog version strings and allowlisted category/method labels. Arbitrary strings, host-like values, credential-like values, and non-string JSON values map to `unknown` (version maps to null).
 - Added regression tests covering arbitrary labels and malformed label types. Tests have not been executed here.
+
+
+### Unclassified native artifact inventory — 2026-11-29
+
+- Confirmed `APNA-APKs/libputils.so` exists in the research branch tree (3,193,912 bytes; Git blob SHA-1 `d4e127eeb924b0b84bb70e0bae7d953f54ac3a61`). It was not covered by the existing five-library static-audit pass. Its purpose remains unclassified; do not infer from the similarly named Java `PUtils` reference.
+- UDPQ and Salamander binaries are present in the tree and their user-supplied REA summary results are recorded, but APK-member SHA-256 matching and function-level analysis remain pending.
