@@ -4,6 +4,7 @@ import struct
 
 import pytest
 
+import tools.recover_go_pclntab as pclntab
 from tools.recover_go_pclntab import recover_go_pclntab
 
 
@@ -124,3 +125,19 @@ def test_rejects_function_name_crossing_partial_segment_overlap():
     struct.pack_into("<Q", data, 120 + 40, 0x10)
     with pytest.raises(ValueError, match="ambiguous"):
         recover_go_pclntab(bytes(data), 0x1000, allow_stomped_magic=True)
+
+
+
+def test_read_elf_file_accepts_input_at_configured_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_ELF_BYTES", 8)
+    path = tmp_path / "bounded.elf"
+    path.write_bytes(b"12345678")
+    assert pclntab.read_elf_file(path) == b"12345678"
+
+
+def test_read_elf_file_rejects_input_over_configured_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_ELF_BYTES", 8)
+    path = tmp_path / "oversized.elf"
+    path.write_bytes(b"123456789")
+    with pytest.raises(ValueError, match="exceeds the allowed size"):
+        pclntab.read_elf_file(path)
