@@ -301,3 +301,11 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - LwS.run performs SalamanderService.f/a/i lifecycle calls, destroys a Process, invokes VpnUtils.killProcess(File), unregisters receiver/network callbacks, removes status listeners, updates status, and stops foreground/self. LxS is a BroadcastReceiver that calls SalamanderService.i on matching actions. LJv.onLine also calls SalamanderService.h/i/a and updates app status/preferences.
 - These are direct static lifecycle/process-cleanup references, not proof of Salamander's exact worker binary or protocol. The LIAPP dynamic loader is a plausible source for the missing class definitions, but the exact payload archive/location is unresolved.
 - Full evidence and offsets: docs/reverse-engineering/base-apk-library-analysis-2026-11-28.md. No SSH changes, Windows build, CI, merge, or main-branch modification.
+
+
+### Catalog consumer and visible selector mapping — 2026-11-29
+
+- Lbh.run handles updater JSON and persists janur.json; LY1.onClick deletes Payloads entries and re-encrypts the file; LcL.onClick appends custom tweak records.
+- Explicit custom-tweak mappings in LcL.onClick: Direct/HTTP/SSL/SSL Proxy -> ocsws with methods direct/http/ssl/http; UDPQ -> ocsudp/udp; ShadowSocks -> ocsshadow/direct.
+- LJK.onItemClick reads a selected catalog object and Networks_Mode, then delegates to missing OpenVPNClient.P(JSONArray,String) and OpenVPNClient.X(). This class has no primary-DEX class definition despite 29 method-ID references. Thus dispatch for ocsxray/ocsv2ray/ocstrojanworker remains inside missing code/payload.
+- Details: docs/reverse-engineering/updater-catalog-crypto-and-protocol-taxonomy-2026-11-29.md.
