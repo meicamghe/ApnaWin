@@ -520,3 +520,13 @@ Validation status: source and test files were re-fetched from the branch and key
 - Full assessment and controlled use sequence: [Revula controlled adoption review](reverse-engineering/revula-controlled-adoption-review-2026-11-29.md).
 - No installation, MCP client connection, upstream test run, or Revula analysis of ApnaWin artifacts has occurred. The first practical use should be read-only DEX cross-check in a disposable unprivileged Codespaces environment, after pinning the exact upstream commit and narrowing the input/output allowlist.
 - No APKs, native binaries, PCAPs, credentials, decrypted catalog data, or payloads were sent to a hosted third party. No Windows build, CI, PR, merge, or `main` modification.
+
+### Revula MCP integration gate — additional audit 2026-11-29
+
+- The stock Revula MCP server has **no enforced tool allowlist/denylist**: `list_tools()` publishes all registered tools and `call_tool()` dispatches any registered tool. The imported surface includes device control, Frida, repacking, dynamic debugging, exploit/shellcode, anti-analysis bypass, malware and admin tools. Tool annotations are metadata only. Do not connect the unmodified server to a general-purpose agent.
+- Revula defaults its allowed filesystem roots to the whole home directory plus `/tmp`; narrow with `REVULA_ALLOWED_DIRS` to a dedicated staging directory only. Its sample VS Code config has empty env/args and is not acceptable as-is.
+- For any later disposable install, use only `python -m pip install .` in a dedicated venv from pinned upstream commit `6c7ceb9267dd2a75da1865cc21c70b273679b30e`; do not install flat `requirements.txt` or the `full` extra. Core dependency resolution still needs review.
+- Additional blockers: DEX ZIP entries are read wholly; fallback ULEB128 loop has no explicit encoded-byte/shift cap; regex has no execution timeout; APK parser rereads whole APK and its component-selection schema is not applied in the reviewed handler; PCAP max_packets lacks explicit upper bound and extract_files has no demonstrated disk quota/cleanup.
+- Revised decision: continue source-level use and prepare a strict MCP allowlist patch/proxy before runtime connection. Minimum candidates are read-only DEX analysis, selected static ELF analysis and protocol dissection; explicitly exclude device, Frida, repack, patch, exploit, shellcode, bypass, malware API and admin tools.
+- Branch compare was rechecked: `research/parallel-re-audit-20261128` is 237 commits ahead of `main`, 0 behind at the time of this check. No merge/PR/CI/Windows build was performed.
+- No Revula installation, MCP connection or execution of APK/native artifacts has occurred; this environment exposes GitHub repository operations but no Codespaces terminal execution tool.
