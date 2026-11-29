@@ -607,3 +607,11 @@ Validation status: source and test files were re-fetched from the branch and key
 - tools/decrypt_apnawin_catalog.py summary parsing now enforces a 64-level lexical JSON nesting limit, rejects duplicate keys, and rejects non-standard constants (NaN, infinities).
 - Regression tests were added for duplicate keys, constants and depth. They have not been executed.
 - Summary output remains redacted; optional decrypted JSON output is still explicitly credential-bearing and owner-only on POSIX.
+
+
+## Follow-up parser hardening — 2026-11-29
+
+- Go ELF symbol-name extraction now sorts function-symbol string offsets and advances the NUL boundary to avoid repeated suffix scans; it also enforces the 250,000 retained-function-symbol cap across all symbol tables, not just within each table.
+- DEX inspection rejects unrepresentable aggregate deadline integers before tool lookup.
+- The APNA updater catalog summary parser now rejects duplicate JSON keys and non-standard constants, and enforces a 64-level JSON nesting limit before decoding.
+- Regression tests were added for the catalog parser and unrepresentable DEX deadline. None of the newly authored tests have been executed in this session.
