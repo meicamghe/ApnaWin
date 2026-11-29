@@ -238,6 +238,15 @@ The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is 
 Codespaces is no longer part of the active workflow by explicit user direction. Historical test/tool observations in this matrix remain provenance records only. Continue repository-source analysis and documentation without requesting Codespaces access; do not claim local execution where none occurred.
 
 
+
+
+## Split-set resource follow-up — 2026-11-29
+
+- Implemented an aggregate cap of 512 unique VPN services across the complete split set, checked before native/DEX processing.
+- Added early validation of the public split-set analyzer timeout (finite, positive, <=30 seconds).
+- Regression tests cover cross-split union overflow and invalid timeout inputs; not executed.
+- Still open: a true aggregate wall-clock deadline propagated through each manifest and all DEX subprocess calls. A check only between APKs would not adequately bound a single APK's multiple analyzer invocations.
+
 ## Runtime engine coverage audit — 2026-11-29
 
 A repository tree review of `src/apnawin/engines/` and `src/apnawin/domain/profile.py` gives this exact implementation boundary:
