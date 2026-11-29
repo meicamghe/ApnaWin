@@ -555,3 +555,9 @@ Validation status: source and test files were re-fetched from the branch and key
 - Fixed a concrete pre-validation allocation issue in `tools/recover_go_pclntab.py`: CLI input previously used unbounded `Path.read_bytes()` before the parser's 64 MiB check. The CLI now reads at most the configured limit plus one sentinel byte and rejects oversized files before passing bytes to the parser.
 - Added tests for exact-limit acceptance and over-limit rejection. Tests were authored but not run.
 - The split-set aggregate timeout and service-cardinality findings remain hardening candidates; see the parallel static audit update.
+
+
+## User execution-environment preference — 2026-11-29
+
+- User explicitly said to drop Codespaces. Do not use it, ask the user to open it, or base next steps on Codespaces commands.
+- Historical REA/Codespaces notes and previously reported synthetic test results remain historical provenance only. Execution-dependent work must wait for local evidence/artifacts or another explicitly available non-Codespaces environment.
