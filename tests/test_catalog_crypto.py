@@ -193,3 +193,9 @@ def test_catalog_summary_rejects_excessively_nested_json():
     nested = b'{"Payloads":' + b"[" * 1200 + b"0" + b"]" * 1200 + b"}"
     with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
         catalog_summary(nested)
+
+
+def test_catalog_summary_rejects_non_utf8_json_encodings():
+    utf16_json = '{"Version":"870","Payloads":[]}'.encode("utf-16")
+    with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
+        catalog_summary(utf16_json)
