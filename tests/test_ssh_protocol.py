@@ -160,3 +160,8 @@ def test_kexinit_preserves_unregistered_cipher_name_without_aliasing():
     result = parse_kexinit_payload(_kexinit(*names))
     assert result.encryption_client_to_server == ("strawberry",)
     assert result.encryption_server_to_client == ("aes256-ctr",)
+
+
+def test_reject_identification_with_hyphen_in_software_version():
+    with pytest.raises(ValueError, match="Invalid SSH identification"):
+        parse_identification_line(b"SSH-2.0-OpenSSH-custom\r\n")
