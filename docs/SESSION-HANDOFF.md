@@ -476,3 +476,10 @@ Validation status: source and test files were re-fetched from the branch and key
 
 - Tightened the SSH identification parser to reject a hyphen inside the software-version token, while leaving hyphens available in the optional comments field. This follows RFC 4253 section 4.2's printable-token restrictions.
 - Added a synthetic regression for a hyphenated software-version token. Test authored, not executed; no APNA endpoint behavior is inferred.
+
+
+### ZIP decompression error containment — 2026-11-29
+
+- APK inventory now converts corrupt DEFLATE/LZMA stream errors and truncated member reads into a controlled invalid-archive result instead of leaking low-level decompressor exceptions.
+- Native ELF inventory marks corrupt compressed library members as `invalid_or_unreadable` while preserving the bounded byte accounting.
+- Added synthetic monkeypatched regressions for both paths. Tests are authored, not executed.
