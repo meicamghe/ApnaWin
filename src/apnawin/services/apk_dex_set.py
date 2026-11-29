@@ -30,31 +30,20 @@ def inspect_apk_dex_set(
     if len(names) != len(set(names)):
         raise ValueError("APK split basenames must be unique")
 
-    manifests = [
-        (path, inspect_apk_manifest(path, executable=executable, timeout=timeout))
-        for path in paths
-    ]
-    package_names = sorted({
-        manifest["package_name"]
-        for _, manifest in manifests
-        if manifest["package_name"] is not None
-    })
-    if len(package_names) > 1:
-        raise ValueError("APK splits declare inconsistent package names")
-    package_name = package_names[0] if package_names else None
-    services = sorted({
-        service
-        for _, manifest in manifests
-        for service in manifest["vpn_services"]
-    })
+    # Cheap filesystem-size preflight must precede ZIP hashing and external
+    # Android tooling. This prevents an oversized split set from triggering
+    # expensive inventory or manifest subprocess work.
+    total_path_bytes = sum(path.stat().st_size for path in paths)
+    if total_path_bytes > _MAX_TOTAL_SPLIT_APK_BYTES:
+        raise ValueError("APK split set exceeds the aggregate APK size limit")
 
-    # Preflight the entire split set before parsing any native ELF member. Per-APK
-    # limits alone would allow a large split set to multiply memory and I/O costs.
+    # Inventory every split before invoking apkanalyzer or parsing native ELF.
+    # Per-APK limits alone would let a large split set multiply memory and I/O.
     inventories: list[dict[str, Any]] = []
     total_apk_bytes = 0
     total_dex_bytes = 0
     total_native_bytes = 0
-    for path, _ in manifests:
+    for path in paths:
         inventory = inspect_apk_inventory(path)
         apk_size = inventory.get("file_size_bytes")
         if type(apk_size) is not int or apk_size < 0:
@@ -77,6 +66,26 @@ def inspect_apk_dex_set(
         if total_native_bytes > _MAX_TOTAL_SPLIT_NATIVE_BYTES:
             raise ValueError("APK split set exceeds the aggregate native library size limit")
         inventories.append(inventory)
+
+    # Run manifest tooling only after the complete APK/DEX/native size
+    # preflight has succeeded for every split.
+    manifests = [
+        (path, inspect_apk_manifest(path, executable=executable, timeout=timeout))
+        for path in paths
+    ]
+    package_names = sorted({
+        manifest["package_name"]
+        for _, manifest in manifests
+        if manifest["package_name"] is not None
+    })
+    if len(package_names) > 1:
+        raise ValueError("APK splits declare inconsistent package names")
+    package_name = package_names[0] if package_names else None
+    services = sorted({
+        service
+        for _, manifest in manifests
+        for service in manifest["vpn_services"]
+    })
 
     per_apk: list[dict[str, Any]] = []
     for (path, manifest), inventory in zip(manifests, inventories, strict=True):
