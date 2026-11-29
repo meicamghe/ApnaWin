@@ -51,3 +51,11 @@ SSH is complete only when an authorized, reproducible test demonstrates successf
 
 - The identification parser now counts CRLF/LF terminator bytes toward the 255-byte maximum, rather than allowing a 255-byte content line plus terminator.
 - Added a boundary test for a valid 255-byte CRLF line and rejection when the total is 256 bytes. This is parser-boundary correctness only; it does not establish APNA SSH interoperability. The test has not been executed here.
+
+
+## Raw algorithm-name preservation regression — 2026-11-29
+
+- Added a synthetic KEXINIT regression proving the parser preserves an unregistered/unknown cipher token such as \`strawberry\` exactly as advertised, independently in each direction.
+- This is parser behavior only. It does not prove any endpoint sent that token, that it is a valid SSH cipher, or that the client can negotiate/use it.
+- No aliasing to AES or any other cipher is permitted. Actual algorithm selection remains blocked on authorized packet evidence and a verified APNA SSH dispatch path.
+- Test authored; not executed.
