@@ -21,7 +21,7 @@
 
 ## Implemented parser boundary (2026-11-29)
 
-- SSH identification accepts SSH-1.99 and SSH-2.0 printable identification lines, with a 255-byte bound.
+- SSH identification accepts SSH-1.99 and SSH-2.0 printable identification lines, with a 255-byte bound that includes the line terminator.
 - SSH_MSG_KEXINIT parser preserves all ten name-lists and both directional cipher/MAC/compression lists; names are never normalized or aliased.
 - Unencrypted binary-packet parser checks packet length, minimum padding, payload presence, exact input length, configured block alignment, and a 256 KiB upper bound.
 - The packet parser is valid only for unencrypted packets. After NEWKEYS, encrypted packet parsing requires the negotiated cipher/AEAD and MAC framing and must not reuse this parser.
@@ -45,3 +45,9 @@
 ## Exit criteria for calling SSH complete
 
 SSH is complete only when an authorized, reproducible test demonstrates successful negotiation, authenticated session establishment, required forwarding/tunneling behavior, useful redacted diagnostics, and reliable disconnect/cleanup on the target Windows environment. Unit tests and parser fixtures are necessary but insufficient.
+
+
+### Identification-line length correction — 2026-11-29
+
+- The identification parser now counts CRLF/LF terminator bytes toward the 255-byte maximum, rather than allowing a 255-byte content line plus terminator.
+- Added a boundary test for a valid 255-byte CRLF line and rejection when the total is 256 bytes. This is parser-boundary correctness only; it does not establish APNA SSH interoperability. The test has not been executed here.
