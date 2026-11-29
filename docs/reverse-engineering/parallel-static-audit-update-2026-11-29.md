@@ -115,12 +115,12 @@ Confirmed:
 - Each DEX invocation validates its own timeout (up to 30 seconds); its linkage scan has a 30-second per-APK shared deadline.
 - The split-set accepts up to 64 APKs and enforces aggregate compressed APK, DEX and native-library byte limits before invoking Android tooling.
 
-New hardening candidates:
-1. **No split-set wall-clock budget:** the 30-second manifest and DEX budgets are per APK/invocation, not aggregate across the complete split set. A 64-split input can multiply external-tool time substantially. A future fix should introduce a split-set deadline and pass the remaining budget into each external operation; merely checking the deadline between APKs is not sufficient to bound an individual APK's multiple tool calls.
-2. **No aggregate VPN-service cardinality cap:** the code unions VPN services across all manifests and passes the complete union to every APK's DEX inspector. Per-manifest component limits do not bound the union tightly enough for a 64-split set. The DEX inspector emits a service result row for each supplied service, so the fan-out can multiply report memory and parsing work. Add an explicit aggregate service cap before the DEX loop and a regression fixture with many split manifests.
-3. **Timeout validation belongs at the public split-set boundary:** downstream manifest/DEX functions reject invalid timeouts, but early validation would fail before inventory work and make the API contract explicit.
+Follow-up implementation status:
+1. **Aggregate split-set wall-clock deadline — implemented:** a 120-second monotonic deadline now spans all manifest and DEX analyzer subprocess calls. The remaining budget is propagated to each manifest and all DEX commands; exhaustion fails closed. See sections K and M below.
+2. **Aggregate VPN-service cardinality — implemented:** a 512-unique-service cap is checked before native ELF or DEX inspection. See section K.
+3. **Public timeout validation — implemented:** invalid values are rejected before filesystem inventory work.
 
-These are code-derived resource-hardening findings, not observed crashes or proof of an exploitable denial of service. No runtime tests were executed in this review. Recommended regression tests: (a) reject aggregate service count above the chosen cap before any DEX inspection; (b) verify the remaining aggregate deadline is propagated to each manifest/DEX operation; (c) verify timeout exhaustion stops further split processing and is reported as incomplete/failure rather than success.
+These were code-derived resource-amplification findings, not observed crashes or proof of an exploitable denial of service. Regression tests have been authored but not executed. The aggregate deadline does not cancel APK inventory or native ELF parsing; those phases remain constrained by byte/count bounds.
 
 
 
