@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import hashlib
+import lzma
 import struct
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -672,7 +674,7 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                     **parsed,
                     **_abi_compatibility(item["abi"], parsed),
                 })
-            except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile):
+            except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile, EOFError, zlib.error, lzma.LZMAError):
                 results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                 skipped += 1
     return {
