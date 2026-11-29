@@ -8,6 +8,7 @@ The repository is public and active enough to inspect, but its declared status i
 
 Upstream: https://github.com/president-xd/revula
 Default branch: `main`
+Reviewed/pinned upstream commit: `6c7ceb9267dd2a75da1865cc21c70b273679b30e` (signed GitHub merge commit, verified by GitHub API)
 Inspected dependency manifest SHA: `706fa85db17acb4f9fa5f9bd1be671ec9b087b8d`
 Inspected MCP entrypoint SHA: `ce6af0de562b3a8b98d9ddf969ee771eabc400af`
 
@@ -60,7 +61,7 @@ These findings are based on selected source files, not a complete security audit
 
 ## Recommended first-use sequence
 
-1. In a disposable Codespaces branch/workspace, install Revula into its own virtual environment from the pinned upstream commit after reviewing the full dependency lock/resolution. Do not install the `full` extra initially.
+1. In a disposable Codespaces workspace, clone Revula and check out the exact reviewed commit `6c7ceb9267dd2a75da1865cc21c70b273679b30e`; install into its own virtual environment with `pip install .` (do not install the `full` extra initially). Resolve and pin the dependency set before using it on project evidence. Do not add Revula to ApnaWin's `pyproject.toml` or Windows bundle.
 2. Configure the MCP client to launch `revula` over stdio with a restricted allowlist pointing only to an analysis staging directory. Keep environment variables/secrets out of the MCP process.
 3. Verify tool inventory and versions; run the upstream unit/security tests in that disposable environment. This assessment has not executed those tests.
 4. Run read-only DEX analysis on a copy of `base.apk` and compare class/string counts and selected evidence against REA/JADX. Use a time/resource-limited process and record the exact analyzer/provider.
