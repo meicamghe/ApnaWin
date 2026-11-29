@@ -292,3 +292,12 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - The current catalog has 16 ocsudp records, six ocsshadow records, five ocsxray records, and four ocsv2ray records. These categories align with the separate app selectors and worker traces but still require callsite-to-runtime confirmation.
 - Added tools/decrypt_apnawin_catalog.py (summary-only by default; optional decrypted JSON output is owner-only mode 0600) and tests/test_catalog_crypto.py. Tests cover round-trip, Base64 whitespace, credential-redacted summary, wrong-key rejection and malformed input. The local prototype passed the same cases; repository pytest has not yet been run.
 - No decrypted catalog, server host, credential, certificate or raw payload was committed. No SSH changes, Windows build, CI run, merge, or main-branch modification.
+
+
+### Hidden app classes and Salamander lifecycle — 2026-11-29
+
+- Primary DEX class-def cross-check found referenced but undefined app-owned types: OpenVPNClient (29 method IDs), SalamanderService (7), SocksDNSService (4), XRayDNSService (4), TunnelVpnService (2), PUtils (4), plus IPHunterActivity, VPNShareActivity, tethering ProxyService and an activity helper. OpenVPNClient has many direct callsites from primary-DEX UI/worker classes but no class definition in the inspected primary DEX.
+- Tunnel.startVpn (code item 0xc14c0c) contains separate VpnService.Builder.setConfigureIntent paths using PendingIntents from XRayDNSService.b(Context), SalamanderService.c(Context), and SocksDNSService.b(Context). A setConfigureIntent call is a notification/configuration hook, not proof of service start. Builder.establish is also present in the Xray-associated region.
+- LwS.run performs SalamanderService.f/a/i lifecycle calls, destroys a Process, invokes VpnUtils.killProcess(File), unregisters receiver/network callbacks, removes status listeners, updates status, and stops foreground/self. LxS is a BroadcastReceiver that calls SalamanderService.i on matching actions. LJv.onLine also calls SalamanderService.h/i/a and updates app status/preferences.
+- These are direct static lifecycle/process-cleanup references, not proof of Salamander's exact worker binary or protocol. The LIAPP dynamic loader is a plausible source for the missing class definitions, but the exact payload archive/location is unresolved.
+- Full evidence and offsets: docs/reverse-engineering/base-apk-library-analysis-2026-11-28.md. No SSH changes, Windows build, CI, merge, or main-branch modification.
