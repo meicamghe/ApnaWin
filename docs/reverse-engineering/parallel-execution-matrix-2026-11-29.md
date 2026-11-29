@@ -151,3 +151,8 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Aggregate limits for one split set: 8 GiB total APK file bytes, 4 GiB total uncompressed DEX member bytes, and 512 MiB total native library bytes. Existing per-file, per-entry, per-ELF, and per-APK native parser bounds remain in force.
 - Invalid/missing member-size metadata fails closed. Native inspection does not begin until the full set passes all aggregate checks.
 - Added parameterized tests for all three aggregate limits and malformed DEX/native member sizes. Tests are authored but not executed in this environment.
+
+
+## SSH identification boundary correction — 2026-11-29
+
+- `parse_identification_line` now applies the 255-byte ceiling to the complete input line, including its line terminator. Added an exact-boundary regression test; not executed here.
