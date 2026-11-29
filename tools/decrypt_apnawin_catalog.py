@@ -34,7 +34,7 @@ _SAFE_CATEGORIES = frozenset({
     "ocshttp", "ocsfbgcp", "ocsv2gcp",
 })
 _SAFE_METHODS = frozenset({"ssl", "http", "direct", "udp"})
-_VERSION = re.compile(r"[0-9]{1,16}\\Z")
+_VERSION = re.compile(r"[0-9]{1,16}\Z")
 
 
 def _to_words(data: bytes) -> list[int]:
@@ -149,8 +149,8 @@ def catalog_summary(raw: bytes) -> dict[str, Any]:
                 continue
             raw_category = payload.get("category")
             raw_method = payload.get("method")
-            category = raw_category if raw_category in _SAFE_CATEGORIES else "unknown"
-            method = raw_method if raw_method in _SAFE_METHODS else "unknown"
+            category = raw_category if isinstance(raw_category, str) and raw_category in _SAFE_CATEGORIES else "unknown"
+            method = raw_method if isinstance(raw_method, str) and raw_method in _SAFE_METHODS else "unknown"
             categories[category] += 1
             methods.setdefault(category, Counter())[method] += 1
         summary["payload_category_counts"] = dict(sorted(categories.items()))
