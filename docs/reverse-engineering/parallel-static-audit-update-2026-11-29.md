@@ -122,6 +122,15 @@ New hardening candidates:
 
 These are code-derived resource-hardening findings, not observed crashes or proof of an exploitable denial of service. No runtime tests were executed in this review. Recommended regression tests: (a) reject aggregate service count above the chosen cap before any DEX inspection; (b) verify the remaining aggregate deadline is propagated to each manifest/DEX operation; (c) verify timeout exhaustion stops further split processing and is reported as incomplete/failure rather than success.
 
+
+
+### K. Split-set service-cardinality guard — 2026-11-29
+
+- Added a public-boundary timeout validator to inspect_apk_dex_set; invalid, non-finite, boolean, non-positive, and over-30-second values now fail before filesystem inventory work.
+- Added a 512-entry aggregate VPN-service cap after all manifests are read and before native ELF or DEX inspection. This prevents the union across multiple individually bounded manifests from being multiplied into every split's DEX result rows.
+- Added regression tests using two manifests with 300 services each, asserting rejection before native/DEX inspection, plus invalid timeout parameter cases.
+- Tests are authored but not executed. This closes the service-cardinality candidate only; the aggregate split-set wall-clock deadline remains open. The cap is a defensive analysis limit, not a claim about Android's maximum valid service count.
+
 ### I. Manifest XML boundary
 
 The manifest parser caps UTF-8 input at 4 MiB, rejects DTD/entity declarations, validates package/component names, and limits permissions/components to 512 per APK. No direct XML parser bypass was established from the reviewed source. The new aggregate issue above arises only when individually bounded manifests are combined across many splits.
