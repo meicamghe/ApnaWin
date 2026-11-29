@@ -172,3 +172,18 @@ A direct scan of the string-ID tables across all four DEX containers physically 
 - This was a literal string-table check, not a full data-flow proof. Dynamically assembled names, encrypted strings, reflection and native-side asset access remain possible.
 
 The next useful static pass is to map LIAPP's asset/ZIP/ClassLoader callsites and decode the `com.liapp.k` string helper with a validated DEX disassembler. The current lightweight decoder is not sufficient to claim the helper's exact transform. The required ABI split and the two native libraries remain unavailable in the materialized Library inventory, so service implementation/native mapping is blocked pending those binaries.
+## LIAPP string-decoder and ClassLoader injection trace — 2026-11-29
+
+A focused instruction-level pass reconstructed the first `com.liapp.k` string decoder at code-item offset `0xaf39ac`. It walks UTF-16 chars from right to left, with `key=0x7c`, writes `out[i]=in[i]^key`, then updates `key=(key^i)&0x3f`. Multiple DEX constants decode to recognizable Android runtime names: `pathList`, `dexElements`, `makeDexElements`, `makePathElements`, `dexElementsSuppressedExceptions`, plus legacy fields `path`, `mDexs`, `mZips`, `mFiles`, and `mPaths`. The independent focused report contains the exact ciphertext/plaintext examples and method offsets at `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
+
+Direct invoke and field-operation references show that LIAPP has both ART-style and legacy Dalvik DEX patchers:
+- `com.liapp.a` reflects `pathList`/`dexElements` and invokes the decoded `makeDexElements` method.
+- `com.liapp.i` and `com.liapp.n` read and rebuild `dexElements`, merge `dexElementsSuppressedExceptions`, use `System.arraycopy`, and write the new array back through `Field.set`; their reflected factories are `makeDexElements` and `makePathElements` respectively.
+- `com.liapp.v` handles legacy `path`, `mDexs`, `mZips`, `mFiles`, `mPaths`; it opens ZIP files and invokes `DexFile.loadDex` to produce `.dex` artifacts before updating loader fields.
+- `com.liapp.x` provides declared-field/method reflection helpers and orchestrates attempts through the `n`, `i`, `a`, and `v` patchers.
+
+This establishes a static LIAPP DEX/classpath injection mechanism. It makes dynamically supplied service classes plausible, but does not prove that `XRayDNSService`, `SalamanderService`, or `TunnelVpnService` is contained in any particular hidden payload.
+
+Additional decoded behavior: `com.liapp.l` wraps `X509TrustManagerExtensions`, checks server certificates and SANs, parses RFC2253 names, computes SHA-256/MD5 digests, and emits explicit pin-verification/certificate-validation failures. This is evidence of custom certificate validation/pinning; pin source and comparison policy are unresolved. LIAPP also contains environment/process inspection strings and calls including `ADB_ENABLED`, `getprop`, `Process.myUid`, `JNI_onLoad`, `libmain`, and `System.load`/`loadLibrary`; do not label all of these as root/anti-tamper checks without branch-level proof.
+
+Important decoder caveat: the first decoder applies only where code calls it. The plaintext startup literal `bxdtcxfzx` is not passed through it. The second stacktrace-based `com.liapp.k` method remains unresolved. The temporary parser is targeted and not a general verified DEX disassembler; production scanner tests remain unexecuted.
