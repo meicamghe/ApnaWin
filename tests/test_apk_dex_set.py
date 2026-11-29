@@ -67,7 +67,7 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "a" * 64, "native_libraries": []},
+        lambda path: {"sha256": "a" * 64, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}], "native_libraries": []},
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -85,8 +85,11 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     report = apk_dex_set.inspect_apk_dex_set([split, base])
 
     assert report["apk_count"] == 2
-    assert report["format"] == "apnawin-apk-dex-split-set-v2"
+    assert report["format"] == "apnawin-apk-dex-split-set-v3"
     assert report["per_apk"][0]["apk_sha256"] == "a" * 64
+    assert report["per_apk"][0]["dex_members"] == [
+        {"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}
+    ]
     assert report["per_apk"][0]["native_library_inspection"]["native_code_executed"] is False
     assert report["package_name"] == "com.example"
     assert report["manifest_services"] == [".vpn.TunnelService"]
@@ -160,7 +163,7 @@ def test_split_set_aggregates_process_builder_start_without_instance_claim(tmp_p
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "b" * 64, "native_libraries": []},
+        lambda path: {"sha256": "b" * 64, "dex_members": [], "native_libraries": []},
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -243,7 +246,7 @@ def test_split_set_rejects_conflicting_service_class_resolution(tmp_path, monkey
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "c" * 64, "native_libraries": []},
+        lambda path: {"sha256": "c" * 64, "dex_members": [], "native_libraries": []},
     )
     monkeypatch.setattr(
         apk_dex_set,
