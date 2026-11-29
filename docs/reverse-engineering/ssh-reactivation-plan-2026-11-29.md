@@ -59,3 +59,9 @@ SSH is complete only when an authorized, reproducible test demonstrates successf
 - This is parser behavior only. It does not prove any endpoint sent that token, that it is a valid SSH cipher, or that the client can negotiate/use it.
 - No aliasing to AES or any other cipher is permitted. Actual algorithm selection remains blocked on authorized packet evidence and a verified APNA SSH dispatch path.
 - Test authored; not executed.
+
+
+### Software-version token restriction — 2026-11-29
+
+- The identification parser rejects hyphens inside the software-version token and still permits hyphens in optional comments. This matches the RFC 4253 section 4.2 restriction on the software-version token.
+- Synthetic regression added; not executed. This is a standards-parser correction, not evidence of a particular APNA server banner.
