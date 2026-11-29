@@ -186,3 +186,9 @@ def test_private_output_replaces_symlink_without_following_it(tmp_path):
     assert destination.read_bytes() == b"private catalog"
     assert not destination.is_symlink()
     assert target.read_text() == "do not overwrite"
+
+
+def test_catalog_summary_rejects_excessively_nested_json():
+    nested = b'{"Payloads":' + b"[" * 1200 + b"0" + b"]" * 1200 + b"}"
+    with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
+        catalog_summary(nested)
