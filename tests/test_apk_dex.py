@@ -964,3 +964,42 @@ def test_linkage_candidate_scan_timeout_returns_incomplete_partial_report(tmp_pa
     assert report["linkage_scan_classes_inspected"] == 0
     assert report["linkage_scan_truncated"] is True
     assert report["native_linkage_evidence"] == []
+
+
+def test_dex_commands_share_caller_aggregate_deadline(tmp_path, monkeypatch):
+    apk = tmp_path / "deadline.apk"
+    apk.write_bytes(b"placeholder")
+    clock = {"now": 0.0}
+    timeouts = []
+
+    def fake_run(executable, args, timeout):
+        timeouts.append(timeout)
+        clock["now"] += 2.0
+        if args[:2] == ["dex", "list"]:
+            return "classes.dex\\n"
+        if args[:2] == ["dex", "packages"]:
+            return ""
+        if args[:2] == ["dex", "references"]:
+            return ""
+        raise AssertionError(f"unexpected command: {args}")
+
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
+    monkeypatch.setattr(apk_dex.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(apk_dex, "_run", fake_run)
+    report = apk_dex.inspect_apk_dex(apk, deadline=5.0)
+
+    assert report["dex_files"] == ["classes.dex"]
+    assert timeouts == [5.0, 3.0, 1.0]
+
+
+def test_dex_inspection_refuses_to_start_after_aggregate_deadline(tmp_path, monkeypatch):
+    apk = tmp_path / "expired.apk"
+    apk.write_bytes(b"placeholder")
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
+    monkeypatch.setattr(apk_dex.time, "monotonic", lambda: 10.0)
+    monkeypatch.setattr(
+        apk_dex, "_run",
+        lambda *args, **kwargs: pytest.fail("apkanalyzer must not start after deadline"),
+    )
+    with pytest.raises(RuntimeError, match="timed out during DEX inspection"):
+        apk_dex.inspect_apk_dex(apk, deadline=9.0)
