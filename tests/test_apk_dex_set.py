@@ -363,7 +363,19 @@ def test_split_set_enforces_aggregate_resource_limits_before_elf_inspection(
             ],
         },
     )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "_MAX_TOTAL_SPLIT_APK_BYTES",
+        15 if limit_name == "_MAX_TOTAL_SPLIT_APK_BYTES" else 1_000,
+    )
     monkeypatch.setattr(apk_dex_set, limit_name, 15)
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_manifest",
+        lambda *args, **kwargs: pytest.fail(
+            "manifest tooling must not start before aggregate size preflight"
+        ),
+    )
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_native_libraries",
