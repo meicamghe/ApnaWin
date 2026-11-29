@@ -56,10 +56,19 @@ def inspect_apk_dex_set(
             manifest_services=services,
             package_name=package_name,
         )
+        inventory_dex_names = sorted(
+            member["apk_member"] for member in inventory["dex_members"]
+        )
+        analyzer_dex_names = sorted(dex["dex_files"])
+        if inventory_dex_names != analyzer_dex_names:
+            raise ValueError(
+                "APK inventory and apkanalyzer disagree on DEX members"
+            )
         per_apk.append({
             "apk": path.name,
             "apk_sha256": inventory["sha256"],
             "dex_members": inventory["dex_members"],
+            "dex_member_inventory_verified": True,
             "native_library_inspection": native,
             "manifest": {
                 "package_name": manifest["package_name"],
