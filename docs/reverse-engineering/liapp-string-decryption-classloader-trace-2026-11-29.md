@@ -34,7 +34,7 @@ This transform is supported by multiple independent plaintext recoveries from ac
 | `Pl_IQ\x0f` | `mPaths` |
 | `\x12YZ\x04` | `.dex` |
 
-The method is distinct from the second obfuscated `com.liapp.k` method, which creates a `LinkageError`, reads stack-trace class/method names, and performs another character-array transformation. That second routine's purpose and exact transform are not yet established.
+The method is distinct from a second obfuscated `com.liapp.k` method. Its exact transform is now reconstructed below; however, no direct invoke callsite to that second method was found in the primary DEX scan, so its active use remains unproven.
 
 ## Confirmed DEX/ClassLoader patching paths
 
@@ -114,3 +114,35 @@ A follow-up instruction-level trace connected the LIAPP loader orchestration to 
 - Therefore the loader's expected input is a two-part path, but the exact payload filename, directory and payload bytes remain unresolved. Do not infer a particular service or asset from this path join alone.
 
 This refines the earlier statement that the exact path was unknown: the path-composition and existence-check behavior are now confirmed, while the values supplied to the helper are still unknown.
+
+
+## Second caller-bound LIAPP string transform — 2026-11-29
+
+The second static method in com.liapp.k (code-item offset 0xaf3a2c; signature takes and returns String) was decoded instruction-by-instruction. Unlike the first reverse-XOR decoder, it derives a per-call key from the immediate caller's stack frame:
+
+1. Creates a LinkageError and calls getStackTrace().
+2. Reads stackTrace[1], then concatenates StackTraceElement.getClassName() and getMethodName() with no separator. This is the caller-frame key string.
+3. Sets state = 0x7c, inputIndex = input.length - 1, and keyIndex = key.length - 1.
+4. Iterates the input backwards. For each input index i, it reads keyChar = key[keyIndex], then writes out[i] = input[i] XOR state XOR keyChar.
+5. Updates state = (state XOR keyChar XOR i) AND 0x3f.
+6. Decrements keyIndex, wrapping it to key.length - 1 when it becomes negative; decrements inputIndex and repeats.
+7. Constructs and returns a String from the resulting char array.
+
+Equivalent pseudocode:
+
+```python
+key = caller_class_name + caller_method_name
+state = 0x7c
+key_index = len(key) - 1
+out = [''] * len(ciphertext)
+for i in range(len(ciphertext) - 1, -1, -1):
+    key_char = ord(key[key_index])
+    out[i] = chr(ord(ciphertext[i]) ^ state ^ key_char)
+    state = (state ^ key_char ^ i) & 0x3f
+    key_index -= 1
+    if key_index < 0:
+        key_index = len(key) - 1
+plaintext = ''.join(out)
+```
+
+The caller-frame dependence means the same ciphertext can decode differently when called from a different class/method. The primary-DEX direct-invoke scan found no direct callsite to this second method; reflection, JNI/native invocation, or dead/legacy code remain possible. No claim is made that this routine is actively used by the app's service/config paths.
