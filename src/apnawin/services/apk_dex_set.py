@@ -59,6 +59,7 @@ def inspect_apk_dex_set(
         per_apk.append({
             "apk": path.name,
             "apk_sha256": inventory["sha256"],
+            "dex_members": inventory["dex_members"],
             "native_library_inspection": native,
             "manifest": {
                 "package_name": manifest["package_name"],
@@ -183,7 +184,7 @@ def inspect_apk_dex_set(
         })
 
     return {
-        "format": "apnawin-apk-dex-split-set-v2",
+        "format": "apnawin-apk-dex-split-set-v3",
         "apk_count": len(paths),
         "package_name": package_name,
         "manifest_services": services,
