@@ -142,3 +142,21 @@ def test_ssh_identification_limit_includes_line_ending():
     assert parse_identification_line(valid).protocol_version == "2.0"
     with pytest.raises(ValueError, match="exceeds 255 bytes"):
         parse_identification_line(valid + b"X")
+
+
+def test_kexinit_preserves_unregistered_cipher_name_without_aliasing():
+    names = [
+        b"curve25519-sha256",
+        b"ssh-ed25519",
+        b"strawberry",
+        b"aes256-ctr",
+        b"hmac-sha2-256",
+        b"hmac-sha2-256",
+        b"none",
+        b"none",
+        b"",
+        b"",
+    ]
+    result = parse_kexinit_payload(_kexinit(*names))
+    assert result.encryption_client_to_server == ("strawberry",)
+    assert result.encryption_server_to_client == ("aes256-ctr",)
