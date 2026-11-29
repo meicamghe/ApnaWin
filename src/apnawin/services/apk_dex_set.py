@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from apnawin.services.apk_dex import inspect_apk_dex
+from apnawin.services.apk_elf import inspect_apk_native_libraries
+from apnawin.services.apk_inventory import inspect_apk as inspect_apk_inventory
 from apnawin.services.apk_manifest import inspect_apk_manifest
 
 _MAX_APK_SPLITS = 64
@@ -45,6 +47,8 @@ def inspect_apk_dex_set(
 
     per_apk: list[dict[str, Any]] = []
     for path, manifest in manifests:
+        inventory = inspect_apk_inventory(path)
+        native = inspect_apk_native_libraries(path, inventory["native_libraries"])
         dex = inspect_apk_dex(
             path,
             executable=executable,
@@ -54,6 +58,8 @@ def inspect_apk_dex_set(
         )
         per_apk.append({
             "apk": path.name,
+            "apk_sha256": inventory["sha256"],
+            "native_library_inspection": native,
             "manifest": {
                 "package_name": manifest["package_name"],
                 "version_code": manifest["version_code"],
@@ -177,7 +183,7 @@ def inspect_apk_dex_set(
         })
 
     return {
-        "format": "apnawin-apk-dex-split-set-v1",
+        "format": "apnawin-apk-dex-split-set-v2",
         "apk_count": len(paths),
         "package_name": package_name,
         "manifest_services": services,
