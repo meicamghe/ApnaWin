@@ -561,3 +561,10 @@ Validation status: source and test files were re-fetched from the branch and key
 
 - User explicitly said to drop Codespaces. Do not use it, ask the user to open it, or base next steps on Codespaces commands.
 - Historical REA/Codespaces notes and previously reported synthetic test results remain historical provenance only. Execution-dependent work must wait for local evidence/artifacts or another explicitly available non-Codespaces environment.
+
+
+## Runtime engine coverage — 2026-11-29
+
+- Audited the engine package and profile enum. The only real process adapter identified is `XrayProcessRunner`; `MockTunnelEngine` is test-only. `OPENVPN`, `SOCKS`, and `SSH` enum values do not establish corresponding real adapters. SSH remains parser-only.
+- VLESS, VMess, Trojan and Shadowsocks should first be traced as possible Xray outbound/config variants through the missing APNA dispatch layer; no standalone ApnaWin adapters were identified in the current engine package.
+- Coverage matrix and implementation boundary are recorded in [parallel execution matrix](reverse-engineering/parallel-execution-matrix-2026-11-29.md). Do not claim a protocol is supported from enum values or compiled libraries alone.
