@@ -199,3 +199,22 @@ def test_catalog_summary_rejects_non_utf8_json_encodings():
     utf16_json = '{"Version":"870","Payloads":[]}'.encode("utf-16")
     with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
         catalog_summary(utf16_json)
+
+
+def test_catalog_summary_rejects_duplicate_json_keys():
+    with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
+        catalog_summary(b'{"Version":"870","Version":"871","Payloads":[]}')
+
+
+@pytest.mark.parametrize("constant", [b"NaN", b"Infinity", b"-Infinity"])
+def test_catalog_summary_rejects_nonstandard_json_constants(constant):
+    with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
+        catalog_summary(b'{"Version":"870","Payloads":[],"extra":' + constant + b"}")
+
+
+def test_catalog_summary_enforces_configured_json_depth(monkeypatch):
+    from tools import decrypt_apnawin_catalog as catalog_tool
+
+    monkeypatch.setattr(catalog_tool, "_MAX_JSON_NESTING_DEPTH", 2)
+    with pytest.raises(ValueError, match="bounded UTF-8 JSON"):
+        catalog_summary(b'{"Payloads":[[[]]]}')
