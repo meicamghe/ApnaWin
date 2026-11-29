@@ -172,3 +172,12 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Before this correction, the aggregate counter advanced only after successful parsing; repeated malformed members could therefore trigger repeated bounded reads without consuming the intended total-read budget.
 - Added a regression test with two malformed ELF members and a small aggregate cap; the second member must be skipped after the first member consumes the budget.
 - The regression is authored but not executed. No real APK/native binary was inspected in this change.
+
+
+## Catalog decryptor hardening — 2026-11-29
+
+- Added a 16 MiB cap for Base64 envelope input and 12 MiB caps for decoded ciphertext and decrypted JSON.
+- Replaced unbounded input reads with a bounded limit-plus-one read to detect oversized files and concurrent growth.
+- Converted JSON recursion exhaustion into a controlled validation error.
+- Replaced direct truncate-and-write of credential-bearing JSON with a same-directory temporary file, owner-only creation mode, flush/fsync, and atomic replacement. A destination symlink is replaced rather than followed.
+- Added regression tests for limits, nested JSON, private output permissions, cleanup, and symlink behavior. Tests are not executed.
