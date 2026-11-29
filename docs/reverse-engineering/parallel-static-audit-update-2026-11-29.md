@@ -146,3 +146,17 @@ Correction committed on the research branch:
 - Added boundary tests for exactly-at-limit acceptance and over-limit rejection, with a reduced test limit.
 
 Verification status: source and tests were written through GitHub; tests were **not executed** in this session. The in-memory `recover_go_pclntab(bytes, ...)` API retains its existing size validation. No ELF was materialized or executed.
+
+
+### L. Go pclntab ELF parser resource bounds — 2026-11-29
+
+A follow-up source audit found that the 64 MiB ELF input cap and one-million function cap did not bound all CPU amplification paths in the zero-textStart symbol-anchor fallback. An ELF can contain many PT_LOAD segments or many symbol-table sections, and the parser previously revisited every declared symbol entry without an aggregate counter.
+
+Hardening added:
+- Maximum 128 file-backed PT_LOAD segments.
+- Maximum 16 symbol tables and 1,000,000 aggregate symbol entries across all tables.
+- Maximum 250,000 retained defined function symbols.
+- Reduced recovered Go function count from 1,000,000 to 250,000. The observed APNA Xray binary has approximately 39,856 function names, so this retains substantial headroom for the known target while bounding report construction.
+- Added regression tests for function count, PT_LOAD count, symbol-table count, and aggregate symbol-entry count.
+
+These are parser resource bounds, not a change to Go format interpretation. Tests are authored but not executed; no ELF bytes were loaded or executed in this session.
