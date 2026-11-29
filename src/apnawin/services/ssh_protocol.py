@@ -126,3 +126,56 @@ def parse_kexinit_payload(payload: bytes) -> SSHKexInit:
     if reserved != 0:
         raise ValueError("SSH KEXINIT reserved field must be zero")
     return SSHKexInit(cookie, *parsed, bool(follows), reserved)
+
+
+@dataclass(frozen=True, slots=True)
+class SSHTransportPacket:
+    packet_length: int
+    padding_length: int
+    payload: bytes
+    padding: bytes
+
+
+_MAX_PACKET_LENGTH = 256 * 1024
+
+
+def parse_unencrypted_transport_packet(
+    packet: bytes, *, block_size: int = 8, max_packet_length: int = _MAX_PACKET_LENGTH
+) -> SSHTransportPacket:
+    """Parse one complete, unencrypted SSH binary packet.
+
+    This is intentionally limited to the pre-encryption packet format used
+    before NEWKEYS. It does not parse or verify a MAC, decrypt ciphertext,
+    decompress payloads, or authenticate a peer.
+    """
+    if not isinstance(packet, bytes):
+        raise TypeError("SSH transport packet must be bytes")
+    if isinstance(block_size, bool) or not isinstance(block_size, int):
+        raise TypeError("SSH block size must be an integer")
+    if block_size < 8 or block_size > 255:
+        raise ValueError("SSH block size must be between 8 and 255 bytes")
+    if isinstance(max_packet_length, bool) or not isinstance(max_packet_length, int):
+        raise TypeError("SSH maximum packet length must be an integer")
+    if not 6 <= max_packet_length <= _MAX_PACKET_LENGTH:
+        raise ValueError("SSH maximum packet length is outside the supported range")
+    if len(packet) < 5:
+        raise ValueError("Truncated SSH transport packet header")
+
+    packet_length = struct.unpack_from(">I", packet, 0)[0]
+    if packet_length < 6 or packet_length > max_packet_length:
+        raise ValueError("SSH transport packet length is outside the supported range")
+    total_length = 4 + packet_length
+    if len(packet) != total_length:
+        raise ValueError("SSH transport packet is truncated or has trailing bytes")
+    if total_length % block_size:
+        raise ValueError("SSH transport packet is not aligned to the cipher block size")
+
+    padding_length = packet[4]
+    if padding_length < 4 or padding_length > packet_length - 2:
+        raise ValueError("SSH transport packet has an invalid padding length")
+    payload_end = total_length - padding_length
+    payload = packet[5:payload_end]
+    padding = packet[payload_end:]
+    if not payload:
+        raise ValueError("SSH transport packet payload cannot be empty")
+    return SSHTransportPacket(packet_length, padding_length, payload, padding)

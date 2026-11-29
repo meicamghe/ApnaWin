@@ -5,6 +5,7 @@ import pytest
 from apnawin.services.ssh_protocol import (
     parse_identification_line,
     parse_kexinit_payload,
+    parse_unencrypted_transport_packet,
 )
 
 
@@ -82,3 +83,52 @@ def test_reject_truncated_name_list():
     payload = b"\x14" + bytes(16) + struct.pack(">I", 5) + b"ab"
     with pytest.raises(ValueError):
         parse_kexinit_payload(payload)
+
+
+
+def _transport_packet(payload: bytes, padding: bytes = bytes(4)) -> bytes:
+    packet_length = 1 + len(payload) + len(padding)
+    return struct.pack(">I", packet_length) + bytes([len(padding)]) + payload + padding
+
+
+def test_parse_unencrypted_transport_packet():
+    packet = _transport_packet(b"\x14hello", bytes(range(5, 13)))
+    result = parse_unencrypted_transport_packet(packet)
+    assert result.packet_length == len(packet) - 4
+    assert result.padding_length == 8
+    assert result.payload == b"\x14hello"
+    assert result.padding == bytes(range(5, 13))
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        b"",
+        b"\x00\x00\x00\x06",
+        struct.pack(">I", 5) + b"\x04abcde",
+        struct.pack(">I", 300_000) + b"\x04",
+        struct.pack(">I", 10) + b"\x03" + bytes(9),
+        struct.pack(">I", 10) + b"\x09" + bytes(9),
+        struct.pack(">I", 7) + b"\x04abc",
+        _transport_packet(b"\x14hello") + b"extra",
+    ],
+)
+def test_reject_malformed_unencrypted_transport_packet(packet):
+    with pytest.raises(ValueError):
+        parse_unencrypted_transport_packet(packet)
+
+
+def test_transport_packet_requires_valid_block_alignment():
+    packet = struct.pack(">I", 7) + b"\x04abc" + bytes(3)
+    with pytest.raises(ValueError, match="aligned"):
+        parse_unencrypted_transport_packet(packet)
+
+
+def test_transport_packet_rejects_invalid_block_size():
+    with pytest.raises(ValueError):
+        parse_unencrypted_transport_packet(_transport_packet(b"\x14hello"), block_size=4)
+
+
+def test_transport_packet_rejects_non_bytes():
+    with pytest.raises(TypeError):
+        parse_unencrypted_transport_packet(bytearray(_transport_packet(b"\x14hello")))

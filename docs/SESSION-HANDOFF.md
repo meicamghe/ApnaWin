@@ -316,6 +316,9 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - SSH reactivated; plan: [SSH reactivation](reverse-engineering/ssh-reactivation-plan-2026-11-29.md).
 - Added `src/apnawin/services/ssh_protocol.py`: bounded SSH identification and SSH_MSG_KEXINIT payload parsers. Directional algorithm lists are preserved; no algorithm aliasing, negotiation, authentication, or live transport.
 - Added `tests/test_ssh_protocol.py`. Tests are authored but were **not executed** in this session.
-- SSH still requires authorized packet-level KEXINIT evidence, recovery of APNA's exact SSH mode, and a verified engine contract. No downgrade or verification bypass.
-- REA README/source was inspected. REA is an MCP/CLI workflow using local analysis providers; it is not installed or connected in this execution environment and has not been run against this APK. Prior findings are not REA results.
+- Extended `ssh_protocol.py` with bounded parsing of one complete **unencrypted** SSH binary packet (pre-NEWKEYS): length, minimum padding, payload, exact framing, block alignment, and 256 KiB cap. This is not encrypted transport support and does not validate a MAC.
+- Added synthetic tests for valid framing, truncation/trailing bytes, malformed lengths/padding, block alignment, and type checks. They have **not** been executed.
+- The SSH plan now reflects the actual parser/profile state; the previous plan's claim that no SSH module or SSH profile enum existed was stale.
+- SSH still requires authorized real packet-level KEXINIT evidence, recovery of APNA's exact SSH mode, and a verified engine contract. No downgrade or verification bypass.
+- REA 6.10.1 was installed in the user's Codespaces workspace (not in this ChatGPT runtime). The user was asked to run `rea doctor --json`, `rea capabilities --json`, and command-specific help checks; those outputs are still pending. No REA result is claimed for the APK yet.
 - No Windows build, CI run, or merge to `main`.
