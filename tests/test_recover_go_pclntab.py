@@ -170,8 +170,9 @@ def test_rejects_excessive_symbol_entry_count(monkeypatch):
 def test_rejects_oversized_elf_function_symbol_name(monkeypatch):
     data = bytearray(_fixture_with_zero_text_start())
     data.extend(b"A" * 5000)
-    # Expand the .dynstr section while keeping the symbol name unterminated
-    # until beyond the configured 4 KiB symbol-name limit.
-    struct.pack_into("<Q", data, 0x1600 + 256 + 32, 5000)
+    # Expand .dynstr and replace the short fixture name with a 5,000-byte name.
+    struct.pack_into("<Q", data, 0x1600 + 256 + 32, 5002)
+    data[0x1799:0x1799 + 5000] = b"A" * 5000
+    data[0x1799 + 5000] = 0
     with pytest.raises(ValueError, match="symbol name exceeds"):
         recover_go_pclntab(bytes(data), 0x1000)
