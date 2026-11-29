@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 _MAX_IDENTIFICATION_LINE = 255
 _MAX_NAME_LIST = 64 * 1024
-_IDENTIFICATION = re.compile(rb"SSH-([0-9]+\.[0-9]+)-([^\s]+)(?:\s(.*))?\Z")
+_IDENTIFICATION = re.compile(rb"SSH-([0-9]+\.[0-9]+)-([^\s-]+)(?:\s(.*))?\Z")
 
 
 @dataclass(frozen=True, slots=True)
