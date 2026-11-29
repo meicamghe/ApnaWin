@@ -155,7 +155,7 @@ A follow-up source audit found that the 64 MiB ELF input cap and one-million fun
 Hardening added:
 - Maximum 128 file-backed PT_LOAD segments.
 - Maximum 16 symbol tables and 1,000,000 aggregate symbol entries across all tables.
-- Maximum 250,000 retained defined function symbols.
+- Maximum 250,000 retained defined function symbols and 4 KiB per ELF function-symbol name.
 - Reduced recovered Go function count from 1,000,000 to 250,000. The observed APNA Xray binary has approximately 39,856 function names, so this retains substantial headroom for the known target while bounding report construction.
 - Added regression tests for function count, PT_LOAD count, symbol-table count, and aggregate symbol-entry count.
 
