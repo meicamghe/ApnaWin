@@ -560,7 +560,8 @@ def inspect_apk_dex(
     if deadline is not None and (
         isinstance(deadline, bool)
         or not isinstance(deadline, (int, float))
-        or not math.isfinite(deadline)
+        or (isinstance(deadline, float) and not math.isfinite(deadline))
+        or (isinstance(deadline, int) and deadline.bit_length() > 1024)
     ):
         raise ValueError("DEX aggregate deadline must be a finite monotonic timestamp")
 
