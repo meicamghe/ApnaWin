@@ -236,3 +236,23 @@ The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is 
 ## Execution environment decision — 2026-11-29
 
 Codespaces is no longer part of the active workflow by explicit user direction. Historical test/tool observations in this matrix remain provenance records only. Continue repository-source analysis and documentation without requesting Codespaces access; do not claim local execution where none occurred.
+
+
+## Runtime engine coverage audit — 2026-11-29
+
+A repository tree review of `src/apnawin/engines/` and `src/apnawin/domain/profile.py` gives this exact implementation boundary:
+
+| Layer | Current repository evidence | Status |
+|---|---|---|
+| Profile model | `Transport.XRAY`, `OPENVPN`, `SOCKS`, `SSH` enum values | Metadata/model support only |
+| Engine contract | Generic `TunnelEngine` protocol | Interface only |
+| Real process adapter | `XrayProcessRunner` | Implemented; validates and supervises Xray config/process |
+| Test adapter | `MockTunnelEngine` | Test-only; not a real network engine |
+| SSH | Identification/KEXINIT/pre-NEWKEYS packet parser | No SSH engine adapter |
+| OpenVPN | Profile enum only in reviewed engine tree | No OpenVPN engine adapter identified |
+| SOCKS | Xray can expose a validated loopback SOCKS inbound | Not a standalone SOCKS tunnel engine |
+| VLESS / VMess / Trojan / Shadowsocks | No separate ApnaWin engine adapters identified | Must be traced as Xray outbound/config variants, not assumed to be independently implemented |
+
+This is a repository-tree finding, not proof that the APK's original implementation used the same architecture. The immediate implementation priority is to recover the missing APNA catalog dispatch and config conversion, then map each evidenced record family to an Xray outbound/config schema. Do not add profile enum values or claim protocol support before a complete, validated config import and engine acceptance path exists.
+
+The Xray runner's own contract is intentionally conservative: a running process or open local SOCKS listener is not sufficient evidence of a working remote tunnel. Preserve that acceptance boundary.
