@@ -584,3 +584,11 @@ Validation status: source and test files were re-fetched from the branch and key
 - Bounded the Go ELF parser's PT_LOAD segment count (128), symbol-table count (16), aggregate symbol entries (1,000,000), retained function symbols (250,000), and recovered function count (250,000).
 - Added regression cases for function-count, PT_LOAD, symbol-table and aggregate-symbol-entry limits.
 - These changes complement the earlier bounded 64 MiB CLI read. Tests remain unexecuted; no ELF was materialized or executed.
+
+
+## Split-set aggregate analyzer deadline — 2026-11-29
+
+- Added a 120-second monotonic budget across all manifest and DEX analyzer subprocess calls in one split-set inspection.
+- Remaining time is passed to each manifest operation and as an absolute deadline to DEX inspection; each DEX subprocess receives only the remaining time.
+- Deadline exhaustion fails closed instead of returning a successful-looking partial report.
+- Fake-clock tests cover propagation and stop behavior, but have not been run. The deadline covers Android analyzer subprocesses, not APK inventory or native ELF parsing.
