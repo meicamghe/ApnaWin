@@ -143,3 +143,11 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - The branch tree also contains `APNA-APKs/libputils.so` (3,193,912 bytes; Git blob SHA-1 `d4e127eeb924b0b84bb70e0bae7d953f54ac3a61`). It was not among the five small/medium ELFs in the existing native static-audit report and remains unclassified here. Do not infer its role from the `PUtils` Java type reference.
 - `libudpqtwo.so` and `libsalamander.so` are present in the repository tree and have user-supplied REA static summaries, but the exact APK-member SHA-256 match and function-level call analysis remain open.
 - The binary file contents are not available through the current GitHub text fetch route. The repository tree supplies only file size and Git blob SHA-1, which are provenance hints and not a substitute for SHA-256.
+
+
+## Aggregate split-set resource bounds — 2026-11-29
+
+- `inspect_apk_dex_set` now performs a complete inventory preflight across all supplied APK splits before starting any native ELF parsing.
+- Aggregate limits for one split set: 8 GiB total APK file bytes, 4 GiB total uncompressed DEX member bytes, and 512 MiB total native library bytes. Existing per-file, per-entry, per-ELF, and per-APK native parser bounds remain in force.
+- Invalid/missing member-size metadata fails closed. Native inspection does not begin until the full set passes all aggregate checks.
+- Added parameterized tests for all three aggregate limits and malformed DEX/native member sizes. Tests are authored but not executed in this environment.
