@@ -425,3 +425,11 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Added a shared 30-second monotonic deadline across manifest-service and heuristic class-code scans; per-class timeout is capped at 4 seconds.
 - When the budget expires, remaining classes are left uninspected, service metadata reports incomplete native-method inspection, and linkage_scan_truncated is true. The inspected-class count now reflects actual completed scans.
 - Added a deterministic fake-clock regression test. Not executed in this environment.
+
+
+### APK split and ABI inventory — 2026-11-29
+
+- Current branch tree contains base.apk plus arm64-v8a, de, en, fa, and xxhdpi configuration splits. No x86, x86_64, or armeabi-v7a ABI split is checked in.
+- This is only the checked-in artifact set; it does not establish the full store delivery matrix or device-installed split set.
+- Standalone native artifacts include libputils.so (3,193,912 bytes), which remains unclassified.
+- GitHub tree SHA values are Git blob SHA-1 identifiers, not SHA-256. They cannot be compared directly with standalone binary SHA-256 values and do not prove an APK-member hash match.
