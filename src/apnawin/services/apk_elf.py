@@ -646,7 +646,7 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                 "library_name": item["library_name"],
                 "apk_member": name,
             }
-            if not isinstance(size, int) or size < 0 or size > _MAX_ELF_BYTES:
+            if type(size) is not int or size < 0 or size > _MAX_ELF_BYTES:
                 results.append({**base, "inspection_status": "skipped_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                 skipped += 1
                 continue
@@ -657,9 +657,12 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
             try:
                 with archive.open(name, "r") as member:
                     data = member.read(_MAX_ELF_BYTES + 1)
+                # Account for every byte read, including malformed ELF members.
+                # Otherwise repeated parser failures could bypass the aggregate
+                # I/O budget because the counter advanced only after parsing.
+                total_bytes += len(data)
                 if len(data) > _MAX_ELF_BYTES or len(data) != size:
                     raise ValueError("native library size does not match bounded metadata")
-                total_bytes += len(data)
                 member_sha256 = hashlib.sha256(data).hexdigest()
                 parsed = inspect_elf_bytes(data)
                 results.append({
