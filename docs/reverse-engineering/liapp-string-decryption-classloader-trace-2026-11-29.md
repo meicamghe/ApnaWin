@@ -93,3 +93,13 @@ These are environment/runtime-inspection indicators. Do not label every check as
 - ClassLoader call paths were traced through direct DEX invoke references and decoded constants. This was a targeted local DEX pass, not a full verified disassembler implementation.
 - No general claim is made that the temporary parser handles every DEX opcode or payload form. Production scanner tests remain unexecuted.
 - No APK code was executed; no device behavior, successful dynamic loading, endpoint pinning result, or VPN connectivity is claimed.
+## Startup gate refinement
+
+A targeted callsite check of `com.liapp.x.۲۬٬֭ة(Context)` also confirms direct environment gates before/around the native bootstrap:
+
+- `Context.checkCallingOrSelfPermission` is called with decoded `android.permission.INTERNET` and `android.permission.ACCESS_NETWORK_STATE` strings.
+- `android.os.Debug.isDebuggerConnected()` is invoked and its boolean result is tested in the initializer.
+- A separate LIAPP method calls `Settings.Global.getInt` with decoded key `adb_enabled`.
+- The Application initializer also reads `java.vm.version`, checks application/package metadata and calls the native loader; another LIAPP method builds and executes `getprop` through `Runtime.exec`.
+
+These are explicit debugger/ADB/environment inspection paths. They support describing LIAPP as performing runtime/environment gating, but they do not by themselves prove a complete root-detection policy or identify the exact response for each failed check.
