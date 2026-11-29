@@ -176,3 +176,9 @@ def test_rejects_oversized_elf_function_symbol_name(monkeypatch):
     data[0x1799 + 5000] = 0
     with pytest.raises(ValueError, match="symbol name exceeds"):
         recover_go_pclntab(bytes(data), 0x1000)
+
+
+def test_rejects_too_many_retained_elf_function_symbols(monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_FUNCTION_SYMBOLS", 0)
+    with pytest.raises(ValueError, match="function symbols exceed"):
+        recover_go_pclntab(_fixture_with_zero_text_start(), 0x1000)
