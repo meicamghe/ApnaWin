@@ -109,3 +109,15 @@ The unit tests cover round-trip vectors, Base64 whitespace, category summary red
 5. Add a general class-independent DEX invoke index to the production scanner; the targeted local instruction walker used for this finding is not yet a committed general disassembler.
 
 No SSH changes, Windows build, CI run, branch merge, or main-branch modification was performed.
+
+
+## Primary-DEX catalog consumers and UI category dispatch boundary
+
+The catalog consumer is only partially present in the primary DEX:
+
+- `Lbh.run()` handles the updater response, decodes it through `LAn.c`, reads the JSON `Version` and `Payloads` fields, and persists the resulting catalog under the app files directory as `janur.json`. The path is not a plain-text string in the DEX; it is recovered through the LSParanoid decoder.
+- `LY1.onClick()` removes an item from the `Payloads` JSONArray and serializes/re-encrypts the updated JSON before writing `janur.json`. `LcL.onClick()` creates custom payload records and appends them to the same array.
+- The six custom-tweak branches in `LcL.onClick()` create these explicit category/method pairs: Direct → `ocsws/direct`; HTTP → `ocsws/http`; SSL → `ocsws/ssl`; SSL Proxy → `ocsws/http`; UDPQ → `ocsudp/udp`; ShadowSocks → `ocsshadow/direct`. This is a direct mapping from the custom-tweak editor, not a mapping for every catalog record.
+- `LJK.onItemClick()` reads a selected JSON object, obtains the `Networks_Mode` preference, then calls `OpenVPNClient.P(JSONArray,String)` and `OpenVPNClient.X()`. The `OpenVPNClient` class has no class definition in the primary DEX despite 29 method IDs referencing it. Therefore the actual selection/dispatch logic for `ocsxray`, `ocsv2ray`, and `ocstrojanworker` is inside a missing class/payload and cannot be reconstructed from the visible primary DEX alone.
+
+This explains why a catalog category's presence does not itself prove a protocol's execution path. The visible DEX proves updater persistence and the six custom-tweak mappings; the main selection dispatch is delegated to a missing class. The hidden class/payload must be recovered before attributing Trojan worker records to a specific executable or protocol implementation.
