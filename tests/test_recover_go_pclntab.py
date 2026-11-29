@@ -78,6 +78,8 @@ def _fixture_with_zero_text_start(*, include_symbol: bool = True) -> bytes:
 
 
 def test_zero_text_start_uses_matching_elf_function_symbol_anchor():
+    image = pclntab._ElfImage(_fixture_with_zero_text_start())
+    assert ("main.main", 0x3010, 16) in image.function_symbols
     report = recover_go_pclntab(_fixture_with_zero_text_start(), 0x1000)
     assert report["text_start"] == "0x0"
     assert report["resolved_text_start"] == "0x3010"
