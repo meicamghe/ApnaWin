@@ -97,3 +97,21 @@ def test_runner_requires_positive_integer_output_limit(limit, monkeypatch):
             sys.executable, ["-c", "pass"], 1, limit,
             "failed", "timed out", "too large",
         )
+
+
+def test_runner_enforces_one_aggregate_limit_for_stdout_and_stderr():
+    script = (
+        "import sys; "
+        "sys.stdout.write('o' * 700); sys.stdout.flush(); "
+        "sys.stderr.write('e' * 700); sys.stderr.flush()"
+    )
+    with pytest.raises(RuntimeError, match="too large"):
+        run_apkanalyzer(
+            sys.executable,
+            ["-c", script],
+            5,
+            1024,
+            "failed",
+            "timed out",
+            "too large",
+        )
