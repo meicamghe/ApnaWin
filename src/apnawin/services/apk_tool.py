@@ -5,6 +5,8 @@ import math
 import subprocess
 import threading
 
+_MAX_TIMEOUT_SECONDS = 30.0
+
 
 def run_apkanalyzer(
     executable: str,
@@ -19,8 +21,9 @@ def run_apkanalyzer(
     if (
         isinstance(timeout, bool)
         or not isinstance(timeout, (int, float))
-        or not math.isfinite(timeout)
         or timeout <= 0
+        or timeout > _MAX_TIMEOUT_SECONDS
+        or not math.isfinite(timeout)
     ):
         raise ValueError("timeout must be a finite positive number")
     if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or max_output_bytes <= 0:
