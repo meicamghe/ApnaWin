@@ -156,3 +156,11 @@ A successful process launch, catalog record, compiled library symbol, or passing
 ## SSH identification boundary correction — 2026-11-29
 
 - `parse_identification_line` now applies the 255-byte ceiling to the complete input line, including its line terminator. Added an exact-boundary regression test; not executed here.
+
+
+## Additional preflight ordering review — 2026-11-29
+
+- The split-set inspector now checks the combined on-disk APK sizes before hashing ZIP contents or invoking Android manifest tooling.
+- It inventories all APKs and enforces aggregate APK/DEX/native-member budgets before invoking `apkanalyzer` or parsing ELF members. This avoids spending subprocess or native-parser resources on a split set already known to exceed a configured aggregate bound.
+- Regression coverage now asserts that manifest tooling and native ELF inspection are not invoked when aggregate preflight rejects the set.
+- The tests are authored only; no pytest execution is claimed. This is still static source-level validation, not a run against the real APNA APKs.
