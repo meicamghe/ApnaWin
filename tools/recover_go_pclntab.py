@@ -233,6 +233,15 @@ def recover_go_pclntab(data: bytes, pclntab_va: int, allow_stomped_magic: bool =
     }
 
 
+def read_elf_file(path: Path) -> bytes:
+    """Read at most the configured ELF limit plus one sentinel byte."""
+    with path.open("rb") as stream:
+        data = stream.read(_MAX_ELF_BYTES + 1)
+    if len(data) > _MAX_ELF_BYTES:
+        raise ValueError("ELF file exceeds the allowed size")
+    return data
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("elf", type=Path)
@@ -240,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-stomped-magic", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report = recover_go_pclntab(args.elf.read_bytes(), args.pclntab_va, args.allow_stomped_magic)
+        report = recover_go_pclntab(read_elf_file(args.elf), args.pclntab_va, args.allow_stomped_magic)
     except (OSError, ValueError, struct.error) as exc:
         print(f"Go pclntab recovery failed: {exc}", file=sys.stderr)
         return 2
