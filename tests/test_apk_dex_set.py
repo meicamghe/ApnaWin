@@ -66,6 +66,16 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     )
     monkeypatch.setattr(
         apk_dex_set,
+        "inspect_apk_inventory",
+        lambda path: {"sha256": "a" * 64, "native_libraries": []},
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_native_libraries",
+        lambda path, libraries: {"libraries": [], "native_code_executed": False},
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
         "inspect_apk_dex",
         lambda path, manifest_services, package_name, **kwargs: _dex(
             manifest_services[0], Path(path).name == "split_feature.apk"
@@ -143,6 +153,16 @@ def test_split_set_aggregates_process_builder_start_without_instance_claim(tmp_p
         apk_dex_set,
         "inspect_apk_manifest",
         lambda path, **kwargs: manifest,
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_inventory",
+        lambda path: {"sha256": "b" * 64, "native_libraries": []},
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_native_libraries",
+        lambda path, libraries: {"libraries": [], "native_code_executed": False},
     )
 
     def inspect(path, manifest_services, **kwargs):
