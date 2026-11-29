@@ -470,3 +470,9 @@ Validation status: source and test files were re-fetched from the branch and key
 - Added synthetic regressions for timeout during both manifest-service and heuristic class scans. They are authored, not executed.
 - Catalog summary parsing now explicitly decodes UTF-8 before JSON parsing; Python's automatic UTF-16/UTF-32 byte decoding is no longer accepted under the UTF-8-only contract. Added a UTF-16 rejection test; not executed.
 - No real APK analysis, native binary execution, CI, Windows build, PR, merge, or `main` modification.
+
+
+### SSH identification token validation — 2026-11-29
+
+- Tightened the SSH identification parser to reject a hyphen inside the software-version token, while leaving hyphens available in the optional comments field. This follows RFC 4253 section 4.2's printable-token restrictions.
+- Added a synthetic regression for a hyphenated software-version token. Test authored, not executed; no APNA endpoint behavior is inferred.
