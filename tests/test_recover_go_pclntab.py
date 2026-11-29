@@ -187,7 +187,7 @@ def test_rejects_retained_function_symbols_across_multiple_symbol_tables(monkeyp
     # Add a second DYNSYM section that references the same bounded symbol table.
     # Move .shstrtab clear of the new section-header slot.
     # The retained-function cap must apply globally, not once per table.
-    shstr = b"\\0.text\\0.shstrtab\\0.dynsym\\0.dynstr\\0"
+    shstr = b"\0.text\0.shstrtab\0.dynsym\0.dynstr\0"
     data[0x17B0:0x17B0 + len(shstr)] = shstr
     struct.pack_into("<Q", data, 0x1600 + 128 + 24, 0x17B0)
     struct.pack_into("<H", data, 60, 6)  # e_shnum
