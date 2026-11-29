@@ -116,3 +116,16 @@ def test_catalog_summary_does_not_echo_untrusted_labels_or_version():
     assert "private-token" not in encoded
     assert "secret.example.com" not in encoded
     assert "hunter2" not in encoded
+
+
+
+def test_catalog_summary_handles_non_string_untrusted_labels():
+    plaintext = json.dumps(
+        {
+            "Version": "870",
+            "Payloads": [{"category": ["not", "a", "label"], "method": {"secret": "x"}}],
+        }
+    ).encode()
+    summary = catalog_summary(plaintext)
+    assert summary["payload_category_counts"] == {"unknown": 1}
+    assert summary["payload_category_method_counts"] == {"unknown": {"unknown": 1}}
