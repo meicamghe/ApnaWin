@@ -224,3 +224,10 @@ The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is 
 - Corrected an APK split metadata validation message to align with its regression expectation.
 - SSH identification parsing now excludes hyphens from the software-version token while allowing them in optional comments, consistent with RFC 4253 section 4.2.
 - All newly added tests are authored but unexecuted. No CI, local pytest/Ruff, APK binary inspection, REA binary analysis, Windows build, PR, merge, or main-branch modification was performed.
+
+
+### ZIP corruption handling — 2026-11-29
+
+- APK inventory and native ELF inspection now normalize corrupt DEFLATE/LZMA streams and truncated member reads into controlled invalid/unreadable results.
+- Added synthetic tests for corrupt DEX and native-library compressed members. Tests are authored, not executed.
+- This improves malformed-input handling only; it does not analyze or identify the currently unclassified `libputils.so` binary.
