@@ -898,7 +898,7 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
     ) == 2
 
 
-@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, "5"])
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, 10**1000, "5"])
 def test_inspector_rejects_invalid_timeout_before_tool_lookup(tmp_path, monkeypatch, timeout):
     apk = tmp_path / "sample.apk"
     apk.write_bytes(b"placeholder")
