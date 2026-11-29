@@ -896,3 +896,16 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
         item["native_method_inspection_completed"]
         for item in report["manifest_service_classes"]
     ) == 2
+
+
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, "5"])
+def test_inspector_rejects_invalid_timeout_before_tool_lookup(tmp_path, monkeypatch, timeout):
+    apk = tmp_path / "sample.apk"
+    apk.write_bytes(b"placeholder")
+    monkeypatch.setattr(
+        apk_dex.shutil,
+        "which",
+        lambda _: pytest.fail("invalid timeout must be rejected before tool lookup"),
+    )
+    with pytest.raises(ValueError, match="timeout is outside"):
+        apk_dex.inspect_apk_dex(apk, timeout=timeout)
