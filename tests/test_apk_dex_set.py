@@ -468,3 +468,74 @@ def test_split_set_rejects_invalid_timeout_before_inventory(tmp_path, monkeypatc
     )
     with pytest.raises(ValueError, match="timeout is outside"):
         apk_dex_set.inspect_apk_dex_set([base], timeout=timeout)
+
+
+def test_split_set_propagates_remaining_aggregate_deadline_to_manifest_and_dex(
+    tmp_path, monkeypatch
+):
+    base = tmp_path / "base.apk"
+    split = tmp_path / "split_feature.apk"
+    base.write_bytes(b"x")
+    split.write_bytes(b"y")
+    clock = {"now": 100.0}
+    manifest_timeouts = []
+    captured_deadlines = []
+    monkeypatch.setattr(apk_dex_set, "_MAX_SPLIT_SET_TOOL_TIMEOUT_SECONDS", 10.0)
+    monkeypatch.setattr(apk_dex_set.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_inventory",
+        lambda path: {
+            "sha256": "a" * 64, "file_size_bytes": 1,
+            "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}],
+            "native_libraries": [],
+        },
+    )
+
+    def inspect_manifest(path, **kwargs):
+        manifest_timeouts.append(kwargs["timeout"])
+        clock["now"] += 3.0
+        return _manifest()
+
+    def inspect_dex(path, **kwargs):
+        captured_deadlines.append(kwargs["deadline"])
+        return _dex("unused", False)
+
+    monkeypatch.setattr(apk_dex_set, "inspect_apk_manifest", inspect_manifest)
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_native_libraries",
+        lambda *args, **kwargs: {"libraries": [], "native_code_executed": False},
+    )
+    monkeypatch.setattr(apk_dex_set, "inspect_apk_dex", inspect_dex)
+
+    apk_dex_set.inspect_apk_dex_set([base, split])
+
+    assert manifest_timeouts == [10.0, 7.0]
+    assert captured_deadlines == [110.0, 110.0]
+
+
+def test_split_set_deadline_stops_before_starting_next_manifest(tmp_path, monkeypatch):
+    base = tmp_path / "base.apk"
+    split = tmp_path / "split_feature.apk"
+    base.write_bytes(b"x")
+    split.write_bytes(b"y")
+    clock = {"now": 50.0}
+    calls = []
+    monkeypatch.setattr(apk_dex_set, "_MAX_SPLIT_SET_TOOL_TIMEOUT_SECONDS", 5.0)
+    monkeypatch.setattr(apk_dex_set.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_inventory",
+        lambda path: {
+            "sha256": "a" * 64, "file_size_bytes": 1,
+            "dex_members": [], "native_libraries": [],
+        },
+    )
+
+    def inspect_manifest(path, **kwargs):
+        calls.append(Path(path).name)
+        clock["now"] += 6.0
+        return _manifest()
+
+    monkeypatch.setattr(apk_dex_set, "inspect_apk_manifest", inspect_manifest)
+    with pytest.raises(RuntimeError, match="split-set analyzer deadline exceeded"):
+        apk_dex_set.inspect_apk_dex_set([base, split])
+    assert calls == ["base.apk"]
