@@ -47,7 +47,7 @@ def inspect_apk_dex_set(
         inventory = inspect_apk_inventory(path)
         apk_size = inventory.get("file_size_bytes")
         if type(apk_size) is not int or apk_size < 0:
-            raise ValueError("APK inventory returned an invalid file size")
+            raise ValueError("APK inventory returned an invalid APK file size")
         total_apk_bytes += apk_size
         for member in inventory["dex_members"]:
             member_size = member.get("file_size_bytes")
