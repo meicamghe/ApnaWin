@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,10 @@ def _mx(z: int, y: int, total: int, position: int, e: int, key: list[int]) -> in
 
 def decrypt_bytes(ciphertext: bytes, *, key: bytes = KEY) -> bytes:
     """Decrypt raw little-endian XXTEA-like ciphertext and validate its trailer."""
+    if not isinstance(ciphertext, bytes):
+        raise TypeError("ciphertext must be bytes")
+    if len(ciphertext) > _MAX_CIPHERTEXT_BYTES:
+        raise ValueError("ciphertext exceeds the catalog size limit")
     if not ciphertext or len(ciphertext) % 4:
         raise ValueError("ciphertext must be a non-empty multiple of four bytes")
 
@@ -105,6 +110,8 @@ def decrypt_catalog(encoded: str | bytes, *, key: bytes = KEY) -> bytes:
             encoded = encoded.encode("ascii")
         except UnicodeEncodeError as exc:
             raise ValueError("input is not ASCII Base64") from exc
+    if len(encoded) > _MAX_ENVELOPE_BYTES:
+        raise ValueError("Base64 catalog envelope exceeds the size limit")
     compact = b"".join(encoded.split())
     try:
         ciphertext = base64.b64decode(compact, validate=True)
@@ -113,8 +120,48 @@ def decrypt_catalog(encoded: str | bytes, *, key: bytes = KEY) -> bytes:
     return decrypt_bytes(ciphertext, key=key)
 
 
+def _read_bounded_input(path: Path) -> bytes:
+    """Read a catalog envelope with a hard cap that also handles file growth."""
+    with path.open("rb") as stream:
+        raw = stream.read(_MAX_ENVELOPE_BYTES + 1)
+    if len(raw) > _MAX_ENVELOPE_BYTES:
+        raise ValueError("Base64 catalog envelope exceeds the size limit")
+    return raw
+
+
+def _write_private_output(path: Path, raw: bytes) -> None:
+    """Atomically replace the destination with a mode-0600 file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
+    )
+    temporary_path = Path(temporary_name)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Replaces a destination symlink itself; it never follows the link.
+        os.replace(temporary_path, path)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        try:
+            temporary_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
 def catalog_summary(raw: bytes) -> dict[str, Any]:
     """Return structural metadata only; never include credentials or host values."""
+    if not isinstance(raw, bytes):
+        raise TypeError("decrypted catalog must be bytes")
+    if len(raw) > _MAX_PLAINTEXT_BYTES:
+        raise ValueError("decrypted catalog exceeds the size limit")
     try:
         catalog = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -180,7 +227,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        raw = decrypt_catalog(args.input.read_bytes())
+        raw = decrypt_catalog(_read_bounded_input(args.input))
         summary = catalog_summary(raw)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
@@ -190,18 +237,7 @@ def main() -> int:
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        try:
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(raw)
-        except Exception:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-            raise
-        os.chmod(args.output, 0o600)
+        _write_private_output(args.output, raw)
         print(f"Decrypted JSON written with owner-only permissions: {args.output}")
     else:
         print("No JSON file written; decrypted catalogs may contain credentials and server details.")
