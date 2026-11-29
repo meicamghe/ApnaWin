@@ -501,3 +501,12 @@ Validation status: source and test files were re-fetched from the branch and key
 - Static review only: **pytest and Ruff were not run**. New/modified tests are authored but unexecuted. No actual APK/DEX scan, ELF binary read, REA run, or runtime protocol test was performed in this pass.
 - The Codespaces REA/JADX blocker is documented in `docs/reverse-engineering/rea-codespaces-results-2026-11-29.md`, including the release URL, expected SHA-256, and environment variable. APK inspection remains blocked until the user configures and verifies that JAR in Codespaces.
 - No GitHub Actions workflow, Windows build, PR, merge, or change to `main` was performed.
+
+
+## Third-party MCP candidate review — 2026-11-29
+
+- Reviewed https://github.com/ronilowtoned410/mcp_reverse_engineering and its apparent upstream fork https://github.com/imakealol/mcp_reverse_engineering.
+- The inspected tree contains only README.md and a 462,603-byte ZIP. The README is Windows-first and does not document an MCP transport/tool contract, Linux/Codespaces setup, source code, tests, or sandbox implementation.
+- The repository description claims filesystem isolation, timeouts, and input checks, but these controls could not be audited. The ZIP could not be unpacked in this environment; no binary was executed.
+- Assessment and reconsideration gates: `docs/reverse-engineering/third-party-mcp-reverse-engineering-tool-review-2026-11-29.md`.
+- Decision: do not install/run this candidate yet. Continue with the existing REA setup; its JADX provider JAR remains the actionable blocker. No APK, credentials, decrypted catalog, or user data should be sent to a third-party hosted service.
