@@ -103,3 +103,14 @@ A targeted callsite check of `com.liapp.x.۲۬٬֭ة(Context)` also confirms dir
 - The Application initializer also reads `java.vm.version`, checks application/package metadata and calls the native loader; another LIAPP method builds and executes `getprop` through `Runtime.exec`.
 
 These are explicit debugger/ADB/environment inspection paths. They support describing LIAPP as performing runtime/environment gating, but they do not by themselves prove a complete root-detection policy or identify the exact response for each failed check.
+
+## Exact payload-path construction refinement — 2026-11-29
+
+A follow-up instruction-level trace connected the LIAPP loader orchestration to its file-path helper:
+
+- In the com.liapp.x loader helper at code-item offset 0xaf4de4, the two supplied string arguments are combined as first + "/" + second using StringBuilder.
+- The helper constructs a File from that combined path, checks File.exists(), and only then passes the file through the DEX/ClassLoader patching path.
+- The caller is the LIAPP Application initializer at code-item offset 0xaf59e0. Its path components are derived from a string returned by a native method and subsequent split/selection logic; the actual resolved component values are not yet recovered.
+- Therefore the loader's expected input is a two-part path, but the exact payload filename, directory and payload bytes remain unresolved. Do not infer a particular service or asset from this path join alone.
+
+This refines the earlier statement that the exact path was unknown: the path-composition and existence-check behavior are now confirmed, while the values supplied to the helper are still unknown.
