@@ -337,7 +337,7 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 ### Split APK and native-member provenance tooling — 2026-11-29
 
 - Extended `inspect_apk_native_libraries` to include exact APK member path, uncompressed size, and SHA-256 for each successfully parsed native ELF. This supports byte-for-byte comparison with standalone native binaries such as the separately analyzed Xray/UDPQ/Salamander artifacts.
-- Extended `inspect_apk_dex_set` to bind every split's APK SHA-256 and bounded native inspection report to its manifest and DEX evidence; output schema is now `apnawin-apk-dex-split-set-v2`.
+- Extended `inspect_apk_dex_set` to bind every split's APK SHA-256 and bounded native inspection report to its manifest and DEX evidence; the initial report schema was `apnawin-apk-dex-split-set-v2` and was subsequently superseded by v3 with exact DEX member provenance.
 - Added/updated tests for native member hashing and split-set provenance fields, including deterministic stubs for the inventory and ELF inspection seams. Tests have not been executed here; no passing result is claimed.
 - This is static, bounded inspection only: no APK member is written to disk, no native code is executed, and no live endpoint or credential is accessed.
 - No Windows build, GitHub Actions, PR, merge, or main-branch modification.
