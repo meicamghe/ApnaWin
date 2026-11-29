@@ -393,3 +393,11 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Expanded the aggregate-limit regression test to fail if manifest tooling or ELF inspection starts before rejection.
 - This reduces avoidable work for oversized split sets; it does not establish real APK analysis or runtime protocol behavior. Tests remain unexecuted.
 - No CI, Windows build, PR, merge, or `main` modification.
+
+
+### Native ELF aggregate-read budget correction — 2026-11-29
+
+- \`inspect_apk_native_libraries\` now charges all bytes read from each native ZIP member against \`_MAX_TOTAL_ELF_BYTES\` before ELF parsing, including members that fail parsing or metadata validation.
+- This closes a resource-accounting gap where malformed ELF files did not consume the aggregate read budget.
+- Added a regression fixture verifying a second malformed native member is skipped once the first read consumes the budget. The test is authored, not executed.
+- No APK/native binary execution, CI, Windows build, PR, merge, or \`main\` change.
