@@ -207,3 +207,10 @@ No x86, x86_64, or armeabi-v7a ABI split is present in this checked-in tree. Thi
 Standalone native artifacts also present beside the APKs include libbxdtcxfzx.so, libdatastore_shared_counter.so, libpdnsd.so, libputils.so, libsalamander.so, libtoolChecker.so, libtun2socks.so, and libudpqtwo.so. GitHub's tree API supplies file sizes and Git blob SHA-1 values, not the files' SHA-256 digests. Do not compare Git blob IDs with standalone SHA-256 values or claim an exact APK-member match from filenames alone.
 
 The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is now explicitly tracked as a separate native-analysis item; the PUtils Java reference is not enough to assign its purpose.
+
+
+## APK tooling timeout and output-limit validation — 2026-11-29
+
+- DEX, manifest, and the shared apkanalyzer subprocess runner now reject booleans, non-numeric values, NaN, infinities, zero, and negative timeouts before tool lookup/process creation.
+- The subprocess runner also requires a positive integer output-byte cap rather than accepting booleans or fractional values.
+- Added parameterized regression tests for invalid timeout and output-limit inputs across all three boundaries. Tests are authored but not executed.
