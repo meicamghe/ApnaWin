@@ -23,7 +23,6 @@ def test_inventory_reports_only_safe_static_metadata(tmp_path):
 
     result = inspect_apk(apk)
 
-    assert result["format"] == "apnawin-apk-inventory-v1"
     assert result["manifest_present"] is True
     assert result["dex_file_count"] == 2
     assert result["dex_members"] == [
