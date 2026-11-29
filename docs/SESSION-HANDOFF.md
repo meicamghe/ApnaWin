@@ -483,3 +483,21 @@ Validation status: source and test files were re-fetched from the branch and key
 - APK inventory now converts corrupt DEFLATE/LZMA stream errors and truncated member reads into a controlled invalid-archive result instead of leaking low-level decompressor exceptions.
 - Native ELF inventory marks corrupt compressed library members as `invalid_or_unreadable` while preserving the bounded byte accounting.
 - Added synthetic monkeypatched regressions for both paths. Tests are authored, not executed.
+
+
+## Parallel reverse-engineering checkpoint — 2026-11-29 (latest)
+
+- Research branch: `research/parallel-re-audit-20261128`.
+- Verified branch head: `b9df2257aa8265091cb4669d9b3b90d32acccf68`.
+- Verified `main` base: `5ff3b9f7bbd139cc65c7e5023c6949130547962c`; branch is **231 commits ahead, 0 behind**. `main` remains unchanged.
+- Follow-up changes in this pass:
+  - Android Analyzer stdout/stderr now share one aggregate output-byte ceiling; an overflow kills the analyzer process.
+  - DEX linkage-scan subprocess timeouts now return a partial report with explicit truncation/incomplete service flags. Non-timeout failures remain errors.
+  - Catalog JSON parsing explicitly enforces UTF-8.
+  - SSH software-version tokens reject embedded hyphens while optional comments remain unrestricted by that token rule.
+  - APK inventory and native ELF inspection normalize corrupt DEFLATE/LZMA streams and truncated ZIP member reads.
+  - Fixed one aggregate split metadata error-message/test mismatch.
+  - Added regression tests for the above behaviors and updated the reverse-engineering matrix, SSH plan, REA setup notes, and this handoff.
+- Static review only: **pytest and Ruff were not run**. New/modified tests are authored but unexecuted. No actual APK/DEX scan, ELF binary read, REA run, or runtime protocol test was performed in this pass.
+- The Codespaces REA/JADX blocker is documented in `docs/reverse-engineering/rea-codespaces-results-2026-11-29.md`, including the release URL, expected SHA-256, and environment variable. APK inspection remains blocked until the user configures and verifies that JAR in Codespaces.
+- No GitHub Actions workflow, Windows build, PR, merge, or change to `main` was performed.
