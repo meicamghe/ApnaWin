@@ -17,6 +17,8 @@ _MAX_COMPRESSION_RATIO = 1_000
 _ABI_RE = re.compile(r"^lib/([A-Za-z0-9_.+-]{1,64})/([^/]+[.]so)$")
 _NATIVE_LIBRARY_RE = re.compile(r"^lib[A-Za-z0-9_.+-]{1,120}[.]so$")
 _MAX_NATIVE_LIBRARIES = 2_048
+_MAX_DEX_MEMBERS = 128
+_DEX_MEMBER_RE = re.compile(r"^classes(?:[0-9]+)?[.]dex$")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
@@ -111,14 +113,16 @@ def inspect_apk(path: str | Path) -> dict[str, Any]:
                 native_abis: set[str] = set()
                 native_libraries: list[dict[str, Any]] = []
                 entry_sizes = {entry.filename: entry.file_size for entry in entries}
-                dex_count = 0
+                dex_names: list[str] = []
                 signature_file_count = 0
                 has_manifest = False
                 for name in names:
                     if name == "AndroidManifest.xml":
                         has_manifest = True
-                    if re.fullmatch(r"classes(?:[0-9]+)?[.]dex", name):
-                        dex_count += 1
+                    if _DEX_MEMBER_RE.fullmatch(name):
+                        dex_names.append(name)
+                        if len(dex_names) > _MAX_DEX_MEMBERS:
+                            raise ValueError("APK contains too many DEX members")
                     match = _ABI_RE.fullmatch(name)
                     if match and _NATIVE_LIBRARY_RE.fullmatch(match.group(2)):
                         native_abis.add(match.group(1))
@@ -134,6 +138,24 @@ def inspect_apk(path: str | Path) -> dict[str, Any]:
                         (".RSA", ".DSA", ".EC")
                     ):
                         signature_file_count += 1
+
+                dex_members: list[dict[str, Any]] = []
+                for name in sorted(dex_names):
+                    member_digest = hashlib.sha256()
+                    member_size = 0
+                    with archive.open(name, "r") as member:
+                        for chunk in iter(lambda: member.read(1024 * 1024), b""):
+                            member_size += len(chunk)
+                            if member_size > _MAX_ENTRY_UNCOMPRESSED_BYTES:
+                                raise ValueError("DEX member exceeds the allowed size")
+                            member_digest.update(chunk)
+                    if member_size != entry_sizes[name]:
+                        raise ValueError("DEX member size does not match ZIP metadata")
+                    dex_members.append({
+                        "apk_member": name,
+                        "file_size_bytes": member_size,
+                        "sha256": member_digest.hexdigest(),
+                    })
         except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
             raise ValueError("APK is not a readable ZIP archive") from exc
 
@@ -142,11 +164,12 @@ def inspect_apk(path: str | Path) -> dict[str, Any]:
             raise ValueError("APK file changed while it was being inspected")
 
     return {
-        "format": "apnawin-apk-inventory-v1",
+        "format": "apnawin-apk-inventory-v2",
         "file_size_bytes": file_size,
         "sha256": digest.hexdigest(),
         "manifest_present": has_manifest,
-        "dex_file_count": dex_count,
+        "dex_file_count": len(dex_members),
+        "dex_members": dex_members,
         "native_abis": sorted(native_abis),
         "native_libraries": sorted(
             native_libraries, key=lambda item: (item["abi"], item["library_name"])
