@@ -13,6 +13,7 @@ import binascii
 import hashlib
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,17 @@ KEY = b"...|..."
 # canonical XXTEA delta 0x9E3779B9).
 DELTA = 0x9E5729B1
 MASK32 = 0xFFFFFFFF
+
+# Structural summaries expose only labels already observed in the app's catalog.
+# Unknown values collapse to a constant so malformed records cannot smuggle
+# hosts, credentials, or arbitrary payload text into summary output.
+_SAFE_CATEGORIES = frozenset({
+    "ocsnormal", "ocsws", "ocscf", "ocszafar", "ocsudp", "ocsshadow",
+    "ocsxray", "ocsv2ray", "ocstrojanworker", "ocslatin", "ocsfb",
+    "ocshttp", "ocsfbgcp", "ocsv2gcp",
+})
+_SAFE_METHODS = frozenset({"ssl", "http", "direct", "udp"})
+_VERSION = re.compile(r"[0-9]{1,16}\\Z")
 
 
 def _to_words(data: bytes) -> list[int]:
@@ -110,8 +122,14 @@ def catalog_summary(raw: bytes) -> dict[str, Any]:
     if not isinstance(catalog, dict):
         raise ValueError("catalog root must be a JSON object")
 
+    version = catalog.get("Version")
+    safe_version = (
+        version
+        if isinstance(version, str) and _VERSION.fullmatch(version)
+        else None
+    )
     summary: dict[str, Any] = {
-        "version": catalog.get("Version"),
+        "version": safe_version,
         "server_counts": {},
         "payload_count": 0,
         "payload_category_counts": {},
@@ -129,8 +147,10 @@ def catalog_summary(raw: bytes) -> dict[str, Any]:
         for payload in payloads:
             if not isinstance(payload, dict):
                 continue
-            category = str(payload.get("category") or "unknown")
-            method = str(payload.get("method") or "unknown")
+            raw_category = payload.get("category")
+            raw_method = payload.get("method")
+            category = raw_category if raw_category in _SAFE_CATEGORIES else "unknown"
+            method = raw_method if raw_method in _SAFE_METHODS else "unknown"
             categories[category] += 1
             methods.setdefault(category, Counter())[method] += 1
         summary["payload_category_counts"] = dict(sorted(categories.items()))
