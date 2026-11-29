@@ -121,3 +121,17 @@ The catalog consumer is only partially present in the primary DEX:
 - `LJK.onItemClick()` reads a selected JSON object, obtains the `Networks_Mode` preference, then calls `OpenVPNClient.P(JSONArray,String)` and `OpenVPNClient.X()`. The `OpenVPNClient` class has no class definition in the primary DEX despite 29 method IDs referencing it. Therefore the actual selection/dispatch logic for `ocsxray`, `ocsv2ray`, and `ocstrojanworker` is inside a missing class/payload and cannot be reconstructed from the visible primary DEX alone.
 
 This explains why a catalog category's presence does not itself prove a protocol's execution path. The visible DEX proves updater persistence and the six custom-tweak mappings; the main selection dispatch is delegated to a missing class. The hidden class/payload must be recovered before attributing Trojan worker records to a specific executable or protocol implementation.
+
+
+## Catalog utility input/output hardening — 2026-11-29
+
+The local decryptor now applies explicit size limits at each untrusted-data boundary:
+
+- Base64 envelope: 16 MiB maximum, including whitespace.
+- Decoded ciphertext: 12 MiB maximum.
+- Decrypted plaintext / JSON summary input: 12 MiB maximum.
+- File input is read with a limit-plus-one bounded read, rather than unbounded Path.read_bytes().
+- Deeply nested JSON recursion failures are converted into a controlled ValueError.
+- --output now writes to a temporary file created in the destination directory with owner-only creation permissions, flushes and fsyncs it, then atomically replaces the destination. A destination symlink is replaced as a link rather than followed.
+
+Regression tests cover each size boundary, bounded file reads, output mode/atomic cleanup, symlink replacement, and excessive JSON nesting. Tests are authored but have not been executed. These limits are defensive engineering bounds; the observed updater response is substantially smaller. No plaintext catalog or credentials were committed.
