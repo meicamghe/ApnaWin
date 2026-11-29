@@ -15,7 +15,7 @@ The live response was retrieved from the APK-referenced updater resource:
 - Server groups: 50 free; 0 premium; 0 VIP; 0 private.
 - Payload records: 646.
 
-The previous APK-bundled `assets/janur.json` was also decrypted with the same routine: version `580`, 44 free server records, and 623 payload records. This independently validates that the transform is used for the bundled catalog as well as the live updater response.
+The previous APK-bundled `assets/janur.json` was also decrypted with the same routine: version `580`, 44 free server records, and 623 payload records. It contains six `ocstrojanworker` records (versus three in live version 870), 11 `ocsudp`, six `ocsshadow`, five `ocsxray`, and three `ocsv2ray` records. This independently validates both the transform and the Trojan-worker category across bundled and live catalogs.
 
 No decrypted catalog, server hostname list, username, password, certificate, or payload value is committed to the repository. The tool emits structural counts only unless an explicit output path is supplied.
 
@@ -56,6 +56,8 @@ Server records contain fields including `server_name`, `server_host`, `server_po
 Payload records contain:
 
 `friendly_name`, `payload`, `sausage`, `host`, `port`, `dothost`, `message`, `method`, `category`, `query`, `sslws`.
+
+The bundled version 580 and live version 870 category comparison is useful for tracking catalog churn. The older snapshot also has `ocsws` 469, `ocscf` 118, `ocsshadow` 6, `ocstrojanworker` 6, `ocsudp` 11, `ocsxray` 5, `ocsv2ray` 3, `ocsnormal` 1, `ocsfb` 1, `ocsfbgcp` 1, `ocshttp` 1, and `ocsv2gcp` 1. The live version replaces/reshapes several of these families (notably `ocsws` 180, `ocsnormal` 289, and adds `ocszafar`/`ocslatin`).
 
 The current live catalog's 646 payload records break down as follows:
 
