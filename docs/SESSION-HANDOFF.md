@@ -510,3 +510,13 @@ Validation status: source and test files were re-fetched from the branch and key
 - The repository description claims filesystem isolation, timeouts, and input checks, but these controls could not be audited. The ZIP could not be unpacked in this environment; no binary was executed.
 - Assessment and reconsideration gates: `docs/reverse-engineering/third-party-mcp-reverse-engineering-tool-review-2026-11-29.md`.
 - Decision: do not install/run this candidate yet. Continue with the existing REA setup; its JADX provider JAR remains the actionable blocker. No APK, credentials, decrypted catalog, or user data should be sent to a third-party hosted service.
+
+## Revula controlled adoption review — 2026-11-29
+
+- Reviewed `president-xd/revula` on its `main` branch. It is a GPL-3.0-or-later Alpha MCP server with Python >=3.11, stdio transport, Android DEX/decompile/Smali tools, native static-analysis integrations and PCAP/protocol tooling.
+- Decision: Revula is approved as a **separate, isolated supplementary research tool**, not as a trusted sandbox, not as a replacement for REA/JADX, and not as an ApnaWin runtime dependency. Keep it out of the Windows product bundle. Do not copy/vendor its source without a GPL compatibility review.
+- Read-only source review found useful DEX fallback/Androguard analysis, Android decompilation, ELF/ARM64 tooling, and protocol/PCAP handlers.
+- Security caveats: RLIMIT/timeouts are not OS isolation; subprocess output and streaming stderr lack demonstrated hard memory caps; DEX ZIP members are read wholly in fallback; ULEB128 prefix and regex execution need stronger bounds; PCAP extract-files has no demonstrated output quota/cleanup or allowlist placement; fuzz input/corpus bounds need further validation.
+- Full assessment and controlled use sequence: [Revula controlled adoption review](reverse-engineering/revula-controlled-adoption-review-2026-11-29.md).
+- No installation, MCP client connection, upstream test run, or Revula analysis of ApnaWin artifacts has occurred. The first practical use should be read-only DEX cross-check in a disposable unprivileged Codespaces environment, after pinning the exact upstream commit and narrowing the input/output allowlist.
+- No APKs, native binaries, PCAPs, credentials, decrypted catalog data, or payloads were sent to a hosted third party. No Windows build, CI, PR, merge, or `main` modification.
