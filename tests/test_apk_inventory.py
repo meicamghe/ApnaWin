@@ -179,3 +179,16 @@ def test_inventory_caps_number_of_dex_members(tmp_path, monkeypatch):
     monkeypatch.setattr(apk_inventory, "_MAX_DEX_MEMBERS", 1)
     with pytest.raises(ValueError, match="too many DEX members"):
         inspect_apk(apk)
+
+
+def test_inventory_sanitizes_corrupt_deflate_stream_errors(tmp_path, monkeypatch):
+    apk = tmp_path / "corrupt-deflate.apk"
+    with zipfile.ZipFile(apk, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("classes.dex", b"dex payload")
+
+    def broken_read(self, size=-1):
+        raise __import__("zlib").error("corrupt deflate stream")
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", broken_read)
+    with pytest.raises(ValueError, match="readable ZIP archive"):
+        inspect_apk(apk)
