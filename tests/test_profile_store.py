@@ -24,6 +24,21 @@ def test_profile_store_round_trip(tmp_path):
     assert load_profiles(path) == expected
 
 
+
+def test_ssh_profile_metadata_round_trip(tmp_path):
+    profile = ConnectionProfile("SSH test", Transport.SSH, "ssh.example.test", 443)
+    path = tmp_path / "profiles.json"
+    save_profiles(path, [profile])
+    assert load_profiles(path) == [profile]
+    # Credentials and private keys are intentionally outside this profile format.
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["profiles"][0] == {
+        "name": "SSH test",
+        "transport": "ssh",
+        "endpoint_host": "ssh.example.test",
+        "endpoint_port": 443,
+    }
+
 def test_profile_store_supports_empty_list(tmp_path):
     path = tmp_path / "profiles.json"
     save_profiles(path, [])
