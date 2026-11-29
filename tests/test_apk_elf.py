@@ -1408,3 +1408,32 @@ def test_inspect_elf_rejects_invalid_local_symbol_ordering(
     struct.pack_into("<I", data, dynsym_header + section_info_offset, boundary)
     with pytest.raises(ValueError, match="local-symbol ordering is invalid"):
         inspect_elf_bytes(bytes(data))
+
+
+def test_native_elf_budget_counts_bytes_from_invalid_members(tmp_path, monkeypatch):
+    from apnawin.services import apk_elf
+
+    apk = tmp_path / "native.zip"
+    member_bytes = b"not-an-elf!"
+    assert len(member_bytes) == 11
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("lib/arm64-v8a/libfirst.so", member_bytes)
+        archive.writestr("lib/arm64-v8a/libsecond.so", member_bytes)
+
+    monkeypatch.setattr(apk_elf, "_MAX_ELF_BYTES", 16)
+    monkeypatch.setattr(apk_elf, "_MAX_TOTAL_ELF_BYTES", 16)
+    monkeypatch.setattr(
+        apk_elf,
+        "inspect_elf_bytes",
+        lambda data: (_ for _ in ()).throw(ValueError("invalid ELF fixture")),
+    )
+    libraries = [
+        {"abi": "arm64-v8a", "library_name": "libfirst.so", "file_size_bytes": 11},
+        {"abi": "arm64-v8a", "library_name": "libsecond.so", "file_size_bytes": 11},
+    ]
+
+    result = apk_elf.inspect_apk_native_libraries(apk, libraries)
+
+    assert result["bytes_read_in_memory"] == 11
+    assert result["skipped_library_count"] == 2
+    assert result["libraries"][1]["inspection_status"] == "skipped_total_size_limit"
