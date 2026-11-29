@@ -186,7 +186,7 @@ This establishes a static LIAPP DEX/classpath injection mechanism. It makes dyna
 
 Additional decoded behavior: `com.liapp.l` wraps `X509TrustManagerExtensions`, checks server certificates and SANs, parses RFC2253 names, computes SHA-256/MD5 digests, and emits explicit pin-verification/certificate-validation failures. This is evidence of custom certificate validation/pinning; pin source and comparison policy are unresolved. LIAPP also contains environment/process inspection strings and calls including `ADB_ENABLED`, `getprop`, `Process.myUid`, `JNI_onLoad`, `libmain`, and `System.load`/`loadLibrary`; do not label all of these as root/anti-tamper checks without branch-level proof.
 
-Important decoder caveat: the first decoder applies only where code calls it. The plaintext startup literal `bxdtcxfzx` is not passed through it. The second stacktrace-based `com.liapp.k` method remains unresolved. The temporary parser is targeted and not a general verified DEX disassembler; production scanner tests remain unexecuted.
+Important decoder caveat: the first reverse-XOR decoder applies only where code calls it. The plaintext startup literal `bxdtcxfzx` is not passed through it. The second caller-bound `com.liapp.k` transform is now reconstructed: it derives a key from `stackTrace[1]` className+methodName and applies a reverse XOR with rolling state `0x7c`. No direct primary-DEX invoke callsite to that second method was found, so active use remains unproven. The temporary parser is targeted and not a general verified DEX disassembler; production scanner tests remain unexecuted. Full algorithm and caveats: `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
 
 ## Xray and UDP client process/config handoff — 2026-11-29
 
