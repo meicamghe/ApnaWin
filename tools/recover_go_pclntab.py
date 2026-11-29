@@ -129,6 +129,8 @@ class _ElfImage:
                                 previous_name = symbol_name
                             if symbol_name:
                                 self.function_symbols.append((symbol_name, st_value, st_size))
+                                if len(self.function_symbols) > _MAX_FUNCTION_SYMBOLS:
+                                    raise ValueError("ELF function symbols exceed the analysis limit")
                     for section in section_headers:
                         name_off, _kind, flags, address, _offset, size = section[:6]
                         if not (flags & 0x4) or not size or name_off >= len(names):
