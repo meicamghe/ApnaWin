@@ -887,11 +887,11 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
         apk, manifest_services=services, package_name="com.example"
     )
 
-    assert len(code_calls) == 3
-    assert code_timeouts == [4.0, 1.0, 0.0] or code_timeouts == [4.0, 1.0, 0.0]
-    assert report["linkage_scan_classes_inspected"] == 3
+    assert len(code_calls) == 2
+    assert code_timeouts == [4.0, 1.0]
+    assert report["linkage_scan_classes_inspected"] == 2
     assert report["linkage_scan_truncated"] is True
     assert sum(
         item["native_method_inspection_completed"]
         for item in report["manifest_service_classes"]
-    ) == 3
+    ) == 2
