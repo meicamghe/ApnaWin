@@ -265,3 +265,11 @@ A repository tree review of `src/apnawin/engines/` and `src/apnawin/domain/profi
 This is a repository-tree finding, not proof that the APK's original implementation used the same architecture. The immediate implementation priority is to recover the missing APNA catalog dispatch and config conversion, then map each evidenced record family to an Xray outbound/config schema. Do not add profile enum values or claim protocol support before a complete, validated config import and engine acceptance path exists.
 
 The Xray runner's own contract is intentionally conservative: a running process or open local SOCKS listener is not sufficient evidence of a working remote tunnel. Preserve that acceptance boundary.
+
+
+## Split-set aggregate analyzer deadline — 2026-11-29
+
+- A 120-second monotonic deadline now spans manifest and DEX analyzer subprocesses for the complete split set.
+- The remaining budget is propagated to each manifest call and through all DEX tool invocations.
+- Exhaustion fails closed; it does not emit a success-shaped partial split-set report.
+- Fake-clock regression tests are authored but unexecuted. Inventory and native ELF parsing remain byte/count bounded, not wall-clock cancellable.
