@@ -640,6 +640,9 @@ def test_inspect_apk_native_libraries_reads_only_bounded_metadata(tmp_path):
     assert result["jni_exported_library_count"] == 1
     assert result["jni_onload_library_count"] == 1
     assert result["bytes_read_in_memory"] == len(payload)
+    assert result["libraries"][0]["apk_member"] == "lib/arm64-v8a/libengine.so"
+    assert result["libraries"][0]["file_size_bytes"] == len(payload)
+    assert result["libraries"][0]["member_sha256"] == hashlib.sha256(payload).hexdigest()
     assert result["archive_members_written"] is False
     assert result["native_code_executed"] is False
     assert result["raw_symbol_names_included"] is False
