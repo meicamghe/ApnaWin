@@ -187,3 +187,11 @@ A source-tree audit found a documentation/source mismatch:
 - Added a lexical nesting-depth guard (default maximum 64) before json.loads, complementing the existing 12 MiB plaintext cap and RecursionError handling.
 - Added regression tests for duplicate keys, non-standard constants, and the configured depth limit. Tests are authored but not executed.
 - The optional private JSON output mode still preserves the original decrypted bytes; this strict parsing applies to the summary/validation path before any output is written.
+
+
+### P. Go ELF symbol-name scan complexity — 2026-11-29
+
+- A second-order review of the 4 KiB symbol-name limit found that calling bytes.find independently for every function symbol could still rescan the same suffix many times.
+- Symbol candidates are now collected under the 250,000 cap, sorted by string-table offset, and resolved while advancing the previous NUL boundary. This bounds aggregate string-table scanning instead of multiplying a 4 KiB search by every symbol.
+- Invalid UTF-8 symbol names are skipped; overlong or unterminated names fail closed. The existing 4 KiB per-name limit remains.
+- No dedicated runtime benchmark or test execution was performed; existing symbol-anchor fixtures plus the new size-limit regression test are intended to cover correctness.
