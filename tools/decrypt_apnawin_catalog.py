@@ -133,7 +133,10 @@ def _read_bounded_input(path: Path) -> bytes:
 
 
 def _write_private_output(path: Path, raw: bytes) -> None:
-    """Atomically replace the destination with a mode-0600 file."""
+    """Atomically replace the destination; POSIX temp files use mode 0600.
+
+    On Windows, the temporary file inherits the destination directory ACL.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(
         prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
@@ -241,7 +244,10 @@ def main() -> int:
 
     if args.output:
         _write_private_output(args.output, raw)
-        print(f"Decrypted JSON written with owner-only permissions: {args.output}")
+        if os.name == "nt":
+            print(f"Decrypted JSON written; Windows directory ACL applies: {args.output}")
+        else:
+            print(f"Decrypted JSON written with owner-only POSIX permissions: {args.output}")
     else:
         print("No JSON file written; decrypted catalogs may contain credentials and server details.")
     return 0
