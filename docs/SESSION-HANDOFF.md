@@ -139,7 +139,7 @@ CI run 43724914682 completed successfully: 848 tests passed, one skipped, and th
 - CLI entry points recovered: `main.main`, `main.executeRun`, `main.getConfigFilePath`, `main.startXray`, `main.readConfDir`, `main/confloader.LoadConfig`.
 - CLI help includes `run [-c config.json] [-confdir dir]`; config may come from flags, environment or STDIN.
 - Xray code includes VLESS, VMess, Trojan, Shadowsocks, Hysteria, WireGuard and Android TUN paths. Compiled code is not proof of UI activation or live connectivity.
-- No JNI exports were found in the dynamic symbol table. DEX-to-process launch/config handoff and Android VPNService TUN-FD transfer remain unproven.
+- No JNI exports were found in the dynamic symbol table. A new base-DEX trace confirms the Android Xray worker launches nativeLibraryDir/libxray.so run -c filesDir/xray.json; this does not yet hash-match the uploaded standalone binary to an APK member or prove Xray's own TUN-FD handoff. The Java tun2socks FD transfer is separately confirmed below.
 - The uploaded file is not yet hash-matched to a specific member path inside `base.apk` or a split. Do not claim exact APK provenance until matched.
 
 ### DEX inspection implementation
@@ -162,7 +162,7 @@ CI run 43724914682 completed successfully: 848 tests passed, one skipped, and th
 
 ### Xray startup/config call chain
 
-Static AArch64 callsites confirm `main.executeRun` → `main.startXray` → `main.getConfigFilePath` → `main.readConfDir`. This is the native Xray CLI startup chain; Java/Android process creation and config handoff remain unproven. Strings `xray.location.config` and `xray.location.confdir` are present, but their exact lookup precedence is not yet established.
+Static AArch64 callsites confirm `main.executeRun` → `main.startXray` → `main.getConfigFilePath` → `main.readConfDir`. The Android-side base-DEX worker is now also traced: it writes filesDir/xray.json and starts nativeLibraryDir/libxray.so run -c <config>. This confirms the Java process/config handoff, but not binary hash provenance or successful runtime execution. Strings `xray.location.config` and `xray.location.confdir` are present, but their exact lookup precedence is not yet established.
 
 ### Go pclntab parser
 
@@ -231,7 +231,7 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - A separate primary-classes.dex pass found manifest Application class com.liapp.x; attachBaseContext invokes an obfuscated initializer before Application.attachBaseContext. The same LIAPP namespace contains reflection over ClassLoader internals, fields/methods, lists and ZIP files, supporting a custom loading/runtime-patching layer; exact payload and policy remain unresolved.
 - Five direct System.loadLibrary callsites exist in primary DEX: two explicitly load AndroidX datastore_shared_counter; three are inside obfuscated com.liapp.x methods and use the obfuscated com.liapp.k string helper. Two System.load callsites also occur in com.liapp.x. Native library names/paths are not plaintext and are not attributed yet.
 - Direct Runtime.exec paths are confirmed in Pdnsd.run and Tun2Socks.run; the latter launches libtun2socks.so, reads child stdout/stderr, sends the ParcelFileDescriptor over LocalSocket, then waits for the child. VpnUtils has separate process find/kill helpers.
-- Two ProcessBuilder.start callsites in obfuscated classes LU10 and Lz70 are not yet linked to any particular engine; do not attribute them to Xray or Salamander.
+- The two ProcessBuilder.start callsites are now attributed by constructor/service linkage and recovered LSParanoid strings: Lz70 is the XRayDNSService worker launching libxray.so; LU10 is a SocksDNSService-related worker launching libudpqtwo.so. The latter's wire protocol remains unknown.
 - Manifest-referenced XRayDNSService, SalamanderService and TunnelVpnService class definitions are still absent from the base DEX class-def table. Required splits/dynamic DEX loading remain the next dependency.
 - Detailed appendix added to docs/reverse-engineering/base-apk-library-analysis-2026-11-28.md. Local lightweight DEX decoder is a targeted triage script, not yet committed or opcode-corpus validated; official scanner tests remain unexecuted.
 
@@ -253,7 +253,7 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 
 - Scanned string-ID tables in all four DEX containers embedded in the Library-backed base APK. No literal `janur.json`/`janur` reference was found; the asset consumer is still unknown. It may be accessed through constructed paths or generic asset enumeration, so do not conclude it is unused.
 - DEX string/type tables contain descriptors for `SalamanderService`, `XRayDNSService`, and `TunnelVpnService`, but their class definitions remain absent from the primary DEX.
-- No DEX string-ID contains `libudpqtwo`, `libsalamander`, or `libxray`; no base-APK DEX linkage to those library names is proven.
+- The raw DEX string-ID table contains no plaintext libudpqtwo, libsalamander, or libxray literal. After recovering the app's LSParanoid string table, direct DEX dataflow now confirms libxray.so and libudpqtwo.so launch paths; libsalamander.so remains unresolved.
 - LIAPP asset/ZIP/ClassLoader callsite mapping and a validated disassembly of `com.liapp.k` remain active. The current lightweight decoder cannot support a precise decoder-algorithm claim.
 - The required ABI split and `libudpqtwo.so`/`libsalamander.so` are still not present as materialized Library files; native service mapping remains blocked. No CI, Windows build, SSH changes, or merge.
 ### LIAPP string decoder and DEX patcher recovery — 2026-11-29
@@ -264,10 +264,20 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - `com.liapp.x` provides `getDeclaredField`/`getDeclaredMethod` and accessibility helpers, and orchestrates the `n`, `i`, `a`, and `v` patchers. Dynamic delivery of missing manifest services is now plausible but not proven until the actual payload/split is examined.
 - `com.liapp.l` performs custom X509 trust validation, SAN/DN processing and SHA-256/MD5-based pin-related checks; exact pin source/policy unresolved. LIAPP also inspects `adb_enabled`, runs `getprop`, reads process UID and checks native loader/runtime strings; do not overstate as confirmed root detection.
 - Full details and ciphertext/plaintext samples: `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
-- This was targeted static DEX decoding, not runtime execution or a fully validated general disassembler. The second stacktrace-based LIAPP string routine and actual dynamically loaded service payload remain unresolved. No CI, Windows build, SSH changes, or merge.
+- This was targeted static DEX decoding, not runtime execution or a fully validated general disassembler. The second stacktrace-based LIAPP string routine and the actual dynamically loaded service payload remain unresolved. XRayDNSService and SocksDNSService class definitions are absent from the base DEX class-def table even though their worker/service references are now mapped. No CI, Windows build, SSH changes, or merge.
 ### LIAPP startup-gate refinement — 2026-11-29
 
 - In `com.liapp.x.۲۬٬֭ة(Context)`, direct DEX calls check `INTERNET` and `ACCESS_NETWORK_STATE`, call `Debug.isDebuggerConnected()`, and inspect app/package/runtime metadata before/around native bootstrap.
 - A separate LIAPP method reads `Settings.Global` key `adb_enabled`; another builds and executes `getprop` via `Runtime.exec`.
 - Five independent decoder fixtures pass locally for `pathList`, `dexElements`, `makeDexElements`, `makePathElements`, and `dexElementsSuppressedExceptions`.
 - Treat these as confirmed debugger/ADB/environment inspection indicators, not proof of a complete root-detection policy. See `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
+
+### Xray / UDP process-launch trace — 2026-11-29
+
+- Recovered the app's LSParanoid string table using the exact DeobfuscatorHelper/RandomHelper algorithm: 6 chunks (five 8191-character chunks plus one 6261-character chunk), 695 decoder callsites and 287 unique plaintext strings.
+- Whole-primary-DEX static scan traversed 49,498 defined methods (46,106 with code items) with zero instruction-walk errors. This was a focused local parser, not a committed general DEX disassembler; production scanner tests remain unexecuted.
+- Lz70 is a Thread worker whose constructor accepts XRayDNSService. Its run() reads ApplicationInfo.nativeLibraryDir, creates libxray.so, writes filesDir/xray.json with PrintWriter, and starts ProcessBuilder([libxray.so, run, -c, xray.json]). A caller in Lk8.b() invokes its constructor. Decoded config templates prove VLESS (TCP+REALITY, TCP+TLS, WS+TLS, XHTTP with/without TLS), VMess (WS with/without TLS), and Shadowsocks (TCP) families in this worker. No Trojan/Hysteria template was found in the recovered primary-DEX strings; this bounded negative result does not exclude other payloads/splits/native code.
+- LU10 is a Thread worker launched by a SocksDNSService-related setup path. It creates nativeLibraryDir/libudpqtwo.so, writes filesDir/config.json, and starts ProcessBuilder([libudpqtwo.so, client, --config, config.json]). Its JSON contains server, validate, confuse, rx, tx, retry, retry_interval, socks5.listen, recv_window_conn, recv_window, and report. The wire protocol is unresolved until libudpqtwo.so is available.
+- Both worker config writers use PrintWriter(File), println, flush, and close. Exact paths, commands, worker code-item offsets, and limitations are in docs/reverse-engineering/xray-and-udp-engine-launch-trace-2026-11-29.md.
+- The app's XRayDNSService and SocksDNSService class definitions remain absent from the primary DEX class-def table; LIAPP dynamic loading is a plausible delivery mechanism, not proof of the actual payload location.
+- No native binary was executed; no CI, Windows build, SSH changes, merge, or main-branch modification.
