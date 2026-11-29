@@ -191,3 +191,18 @@ def test_parser_deduplicates_duplicate_vpn_service_names():
     report = apk_manifest.parse_manifest_xml(xml)
     assert report["vpn_services"] == [".TunnelService"]
     assert len(report["components"]) == 2
+
+
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, "5"])
+def test_manifest_inspector_rejects_invalid_timeout_before_tool_lookup(
+    tmp_path, monkeypatch, timeout
+):
+    apk = tmp_path / "sample.apk"
+    apk.write_bytes(b"placeholder")
+    monkeypatch.setattr(
+        apk_manifest.shutil,
+        "which",
+        lambda _: pytest.fail("invalid timeout must be rejected before tool lookup"),
+    )
+    with pytest.raises(ValueError, match="timeout is outside"):
+        apk_manifest.inspect_apk_manifest(apk, timeout=timeout)
