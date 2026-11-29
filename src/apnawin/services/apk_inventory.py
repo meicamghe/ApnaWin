@@ -18,7 +18,7 @@ _ABI_RE = re.compile(r"^lib/([A-Za-z0-9_.+-]{1,64})/([^/]+[.]so)$")
 _NATIVE_LIBRARY_RE = re.compile(r"^lib[A-Za-z0-9_.+-]{1,120}[.]so$")
 _MAX_NATIVE_LIBRARIES = 2_048
 _MAX_DEX_MEMBERS = 128
-_DEX_MEMBER_RE = re.compile(r"^classes(?:[0-9]+)?[.]dex$")
+_DEX_MEMBER_RE = re.compile(r"^classes(?:[2-9]|[1-9][0-9]+)?[.]dex$")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
