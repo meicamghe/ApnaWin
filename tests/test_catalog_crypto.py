@@ -168,7 +168,8 @@ def test_private_output_is_atomic_and_owner_only(tmp_path):
     _write_private_output(destination, b'{"secret":"value"}')
 
     assert destination.read_bytes() == b'{"secret":"value"}'
-    assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+    if os.name != "nt":
+        assert stat.S_IMODE(destination.stat().st_mode) == 0o600
     assert not list(destination.parent.glob(".catalog.json.*.tmp"))
 
 
