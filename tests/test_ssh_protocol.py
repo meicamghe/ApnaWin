@@ -132,3 +132,13 @@ def test_transport_packet_rejects_invalid_block_size():
 def test_transport_packet_rejects_non_bytes():
     with pytest.raises(TypeError):
         parse_unencrypted_transport_packet(bytearray(_transport_packet(b"\x14hello")))
+
+
+
+def test_ssh_identification_limit_includes_line_ending():
+    prefix = b"SSH-2.0-"
+    valid = prefix + b"A" * (255 - len(prefix) - 2) + b"\r\n"
+    assert len(valid) == 255
+    assert parse_identification_line(valid).protocol_version == "2.0"
+    with pytest.raises(ValueError, match="exceeds 255 bytes"):
+        parse_identification_line(valid + b"X")
