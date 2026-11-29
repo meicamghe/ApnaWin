@@ -309,3 +309,13 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Explicit custom-tweak mappings in LcL.onClick: Direct/HTTP/SSL/SSL Proxy -> ocsws with methods direct/http/ssl/http; UDPQ -> ocsudp/udp; ShadowSocks -> ocsshadow/direct.
 - LJK.onItemClick reads a selected catalog object and Networks_Mode, then delegates to missing OpenVPNClient.P(JSONArray,String) and OpenVPNClient.X(). This class has no primary-DEX class definition despite 29 method-ID references. Thus dispatch for ocsxray/ocsv2ray/ocstrojanworker remains inside missing code/payload.
 - Details: docs/reverse-engineering/updater-catalog-crypto-and-protocol-taxonomy-2026-11-29.md.
+
+
+## Parallel protocol work (2026-11-29)
+
+- SSH reactivated; plan: [SSH reactivation](reverse-engineering/ssh-reactivation-plan-2026-11-29.md).
+- Added `src/apnawin/services/ssh_protocol.py`: bounded SSH identification and SSH_MSG_KEXINIT payload parsers. Directional algorithm lists are preserved; no algorithm aliasing, negotiation, authentication, or live transport.
+- Added `tests/test_ssh_protocol.py`. Tests are authored but were **not executed** in this session.
+- SSH still requires authorized packet-level KEXINIT evidence, recovery of APNA's exact SSH mode, and a verified engine contract. No downgrade or verification bypass.
+- REA README/source was inspected. REA is an MCP/CLI workflow using local analysis providers; it is not installed or connected in this execution environment and has not been run against this APK. Prior findings are not REA results.
+- No Windows build, CI run, or merge to `main`.
