@@ -874,7 +874,8 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
             return class_rows.encode()
         if args[:2] == ["dex", "code"]:
             code_calls.append(args[3])
-            clock["now"] += 2.0
+            code_timeouts.append(timeout)
+            clock["now"] += timeout
             return b".method public test()V\n.end method\n"
         return b"classes.dex 10\n"
 
