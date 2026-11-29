@@ -537,6 +537,7 @@ def inspect_apk_dex(
     timeout: float = _MAX_TIMEOUT_SECONDS,
     manifest_services: list[str] | None = None,
     package_name: str | None = None,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
     """Return DEX file counts and candidate VPN/network class names."""
     path = Path(apk_path)
@@ -556,8 +557,25 @@ def inspect_apk_dex(
     if resolved is None:
         raise RuntimeError("Android SDK apkanalyzer was not found on PATH")
 
+    if deadline is not None and (
+        isinstance(deadline, bool)
+        or not isinstance(deadline, (int, float))
+        or not math.isfinite(deadline)
+    ):
+        raise ValueError("DEX aggregate deadline must be a finite monotonic timestamp")
+
+    def command_timeout(requested: float) -> float:
+        if deadline is None:
+            return requested
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(_DEX_TIMEOUT_ERROR)
+        return min(requested, remaining)
+
     apk = str(path.resolve())
-    dex_files = parse_dex_file_list(_run(resolved, ["dex", "list", apk], timeout))
+    dex_files = parse_dex_file_list(
+        _run(resolved, ["dex", "list", apk], command_timeout(timeout))
+    )
     if not dex_files:
         return {
             "format": "apnawin-apk-dex-v1",
@@ -586,7 +604,11 @@ def inspect_apk_dex(
             "raw_dex_output_included": False,
         }
 
-    class_output = _run(resolved, ["dex", "packages", "--defined-only", apk], timeout)
+    class_output = _run(
+        resolved,
+        ["dex", "packages", "--defined-only", apk],
+        command_timeout(timeout),
+    )
     class_count, candidates, class_metadata = _parse_defined_class_metadata(class_output)
     service_matches = []
     native_method_counts: dict[str, int] = {}
@@ -613,7 +635,7 @@ def inspect_apk_dex(
                         code_output = _run(
                             resolved,
                             ["dex", "code", "--class", resolved_name, apk],
-                            min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
+                            command_timeout(min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining)),
                         )
                     except RuntimeError as exc:
                         if str(exc) != _DEX_TIMEOUT_ERROR:
@@ -658,7 +680,7 @@ def inspect_apk_dex(
             code_output = _run(
                 resolved,
                 ["dex", "code", "--class", class_name, apk],
-                min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
+                command_timeout(min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining)),
             )
         except RuntimeError as exc:
             if str(exc) != _DEX_TIMEOUT_ERROR:
@@ -683,7 +705,11 @@ def inspect_apk_dex(
         ))
     ]
 
-    reference_output = _run(resolved, ["dex", "references", apk], timeout)
+    reference_output = _run(
+        resolved,
+        ["dex", "references", apk],
+        command_timeout(timeout),
+    )
     references = parse_reference_counts(reference_output)
     if set(references) - set(dex_files):
         raise ValueError("DEX reference output contains an unknown DEX file")
