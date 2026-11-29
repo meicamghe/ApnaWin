@@ -1,17 +1,17 @@
 # REA Android reverse-engineering tool evaluation
 
-**Assessment date:** 2026-11-28  
+**Assessment date:** 2026-11-29 (updated after REA CLI installation)  
 **Target project:** ApnaWin APK reverse engineering  
 **Candidate:** [Hubupup/REA-ReverseEngineerAndroid](https://github.com/Hubupup/REA-ReverseEngineerAndroid)  
 **Reviewed revision:** `609bd54b354194d07d151ee24c9bdcc5d7603ca2` (main; latest commit shown by GitHub during review)
 
 ## Decision
 
-Use REA as a **candidate analysis workbench / reference implementation**, not as a dependency or embedded component in ApnaWin at this stage.
+Use REA as an **optional local analysis workbench**, not as a dependency or embedded component in ApnaWin at this stage. The user's Codespaces workspace now has the upstream npm CLI `rea-agents@6.10.1` installed and `rea --version` reports `6.10.1`. This installed CLI is the `morluto/rea` distribution and must not be conflated with the separately reviewed `Hubupup/REA-ReverseEngineerAndroid` fork.
 
 The repository contains useful real implementations for APK inventory, DEX/JADX analysis, JNI declarations, native-library extraction, and Go build-information parsing. However, the public MCP surface is Android-focused and does not expose a Go analysis family. Its Go reader only extracts build information; it does not recover Go function names, source mappings, type metadata, decompiled code, a modified pclntab, or moduledata.
 
-No REA code was installed, executed, copied into ApnaWin, or added as a dependency during this assessment. No ApnaWin source or Windows build was changed.
+The Codespaces installation is confirmed, but the current APK has **not yet been analyzed by REA**. The user has been asked to run `rea doctor --json`, `rea capabilities --json`, and command-specific Android/native help checks; those outputs are pending. No REA output is claimed as evidence. No REA code was copied into ApnaWin or added as a dependency, and no Windows build was changed.
 
 ## Findings relevant to ApnaWin
 
@@ -87,7 +87,7 @@ The fork declares MIT for its authored code and has a separate third-party notic
 4. **Go metadata pass.** Use Go build information only as a compiler/module clue. Record absence as unknown, not proof that the library is not Go.
 5. **Native disassembly pass.** Use Ghidra/GoReSym independently; preserve raw offsets, virtual addresses, confidence and unresolved relationships.
 6. **Runtime validation pass.** Only after static call paths are mapped, compare them with authorized runtime observations. Static analysis alone does not prove a protocol is used.
-7. **Protocol implementation pass.** Implement only behavior supported by evidence; keep SSH on hold as already directed.
+7. **Protocol implementation pass.** Run Xray/VLESS/VMess, Trojan-worker, Shadowsocks, UDPQ, Salamander, payload-based HTTP/SSL/WS, and SSH investigations as separate parallel tracks. Implement only behavior supported by evidence. SSH has been explicitly reactivated by the user; do not infer its cipher list or connection mode without authorized packet-level evidence.
 
 ## Assessment boundary
 
@@ -101,3 +101,18 @@ This is a source and documentation review, not a complete security audit. No pac
 - [Installer source](https://github.com/Hubupup/REA-ReverseEngineerAndroid/blob/609bd54b354194d07d151ee24c9bdcc5d7603ca2/install.sh)
 - [MCP contracts](https://github.com/Hubupup/REA-ReverseEngineerAndroid/blob/609bd54b354194d07d151ee24c9bdcc5d7603ca2/docs/mcp-contracts.md)
 - [Third-party notices](https://github.com/Hubupup/REA-ReverseEngineerAndroid/blob/609bd54b354194d07d151ee24c9bdcc5d7603ca2/THIRD_PARTY_NOTICES.md)
+
+
+## Update — REA CLI installed in Codespaces (2026-11-29)
+
+The user's active Codespaces workspace is `/workspaces/ApnaWin`, on branch `research/parallel-re-audit-20261128`. The upstream npm CLI package `rea-agents@6.10.1` is installed globally; Node.js 24.22.2 and OpenJDK/Javac 25.0.5 are available. The APK and native files are present in the repository, including `base.apk`, `split_config.arm64_v8a.apk`, `libudpqtwo.so`, and `libsalamander.so`.
+
+The initial REA setup dry-run found no supported agent clients configured. This is not an installation failure and does not block direct CLI use. The following provider-readiness/command-syntax checks have been requested but their output is not yet available:
+
+- `rea doctor --json`
+- `rea capabilities --json`
+- `rea inspect-android-package --help`
+- `rea analyze --help`
+- `rea inspect-go-binary --help`
+
+Until those results are reviewed, do not claim that REA has analyzed the APK or native binaries. Use the CLI's exact advertised syntax; do not guess provider names or argument shapes. The installed REA runtime is in the user's Codespaces, not this ChatGPT execution environment.
