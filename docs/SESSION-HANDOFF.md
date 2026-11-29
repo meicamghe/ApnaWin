@@ -462,3 +462,11 @@ Validation status: source and test files were re-fetched from the branch and key
 - Tightened `run_apkanalyzer` output accounting so the configured byte ceiling applies to combined stdout and stderr, not independently to each pipe. The concurrent drain threads share a lock-protected aggregate counter; overflow terminates the child process.
 - Added a regression test where stdout and stderr are each below the configured limit but exceed it in aggregate.
 - These changes were committed through the research branch only. Tests remain authored, not executed; no CI, Windows build, binary analysis, PR, merge, or main-branch modification.
+
+
+### Partial DEX scan timeout and strict catalog encoding — 2026-11-29
+
+- DEX linkage scanning now treats the configured per-class subprocess timeout as an incomplete scan rather than aborting the entire report. Remaining manifest-service rows are retained with native-method inspection marked incomplete; heuristic scans stop and set `linkage_scan_truncated=true`. Non-timeout tool failures still propagate.
+- Added synthetic regressions for timeout during both manifest-service and heuristic class scans. They are authored, not executed.
+- Catalog summary parsing now explicitly decodes UTF-8 before JSON parsing; Python's automatic UTF-16/UTF-32 byte decoding is no longer accepted under the UTF-8-only contract. Added a UTF-16 rejection test; not executed.
+- No real APK analysis, native binary execution, CI, Windows build, PR, merge, or `main` modification.
