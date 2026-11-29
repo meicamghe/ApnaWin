@@ -160,3 +160,12 @@ Hardening added:
 - Added regression tests for function count, PT_LOAD count, symbol-table count, and aggregate symbol-entry count.
 
 These are parser resource bounds, not a change to Go format interpretation. Tests are authored but not executed; no ELF bytes were loaded or executed in this session.
+
+
+### M. Split-set aggregate tool deadline — 2026-11-29
+
+- Added a 120-second monotonic deadline for the complete external-tool phase of one APK split-set inspection.
+- Each manifest call receives the remaining budget (still capped by the caller's per-invocation timeout). The same absolute deadline is passed into every DEX inspection.
+- DEX inspection now applies the remaining aggregate budget to dex-list, class-list, linkage-class and reference commands. If the aggregate deadline expires, the split-set fails closed rather than returning a success-shaped partial result.
+- Added fake-clock regression tests for remaining-budget propagation, stopping before the next manifest, and DEX command budgets. Tests are authored but not executed.
+- The deadline covers Android analyzer subprocess work, not the preceding bounded APK inventory or native ELF parsing; those remain constrained by their byte/count limits rather than a wall-clock cancellation mechanism.
