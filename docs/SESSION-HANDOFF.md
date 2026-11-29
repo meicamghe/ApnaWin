@@ -341,3 +341,12 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Added/updated tests for native member hashing and split-set provenance fields, including deterministic stubs for the inventory and ELF inspection seams. Tests have not been executed here; no passing result is claimed.
 - This is static, bounded inspection only: no APK member is written to disk, no native code is executed, and no live endpoint or credential is accessed.
 - No Windows build, GitHub Actions, PR, merge, or main-branch modification.
+
+
+### DEX member hashing and split provenance — 2026-11-29
+
+- `src/apnawin/services/apk_inventory.py` now streams every allowlisted `classes*.dex` ZIP member through SHA-256 and reports its exact member path, uncompressed size, and digest. The APK inventory schema is `apnawin-apk-inventory-v2`.
+- DEX hashing is bounded by a 128-member cap and the existing 512 MiB per-entry uncompressed-size limit; reads use 1 MiB chunks. No DEX member is extracted or included as raw bytes.
+- `inspect_apk_dex_set` now includes each split's `dex_members` provenance and uses schema `apnawin-apk-dex-split-set-v3`.
+- Added/updated deterministic tests in `tests/test_apk_inventory.py` and `tests/test_apk_dex_set.py`. These tests are authored but **not executed** here.
+- This improves exact DEX source attribution but does not recover missing `OpenVPNClient` or service definitions. The APK/split files must still be supplied to run the inventory and DEX scanner.
