@@ -10,6 +10,9 @@ from apnawin.services.apk_inventory import inspect_apk as inspect_apk_inventory
 from apnawin.services.apk_manifest import inspect_apk_manifest
 
 _MAX_APK_SPLITS = 64
+_MAX_TOTAL_SPLIT_APK_BYTES = 8 * 1024 * 1024 * 1024
+_MAX_TOTAL_SPLIT_DEX_BYTES = 4 * 1024 * 1024 * 1024
+_MAX_TOTAL_SPLIT_NATIVE_BYTES = 512 * 1024 * 1024
 
 
 def inspect_apk_dex_set(
@@ -45,9 +48,36 @@ def inspect_apk_dex_set(
         for service in manifest["vpn_services"]
     })
 
-    per_apk: list[dict[str, Any]] = []
-    for path, manifest in manifests:
+    # Preflight the entire split set before parsing any native ELF member. Per-APK
+    # limits alone would allow a large split set to multiply memory and I/O costs.
+    inventories: list[dict[str, Any]] = []
+    total_apk_bytes = 0
+    total_dex_bytes = 0
+    total_native_bytes = 0
+    for path, _ in manifests:
         inventory = inspect_apk_inventory(path)
+        apk_size = inventory.get("file_size_bytes")
+        if type(apk_size) is not int or apk_size < 0:
+            raise ValueError("APK inventory returned an invalid file size")
+        total_apk_bytes += apk_size
+        total_dex_bytes += sum(
+            member.get("file_size_bytes", -1)
+            for member in inventory["dex_members"]
+        )
+        total_native_bytes += sum(
+            library.get("file_size_bytes", -1)
+            for library in inventory["native_libraries"]
+        )
+        if total_apk_bytes > _MAX_TOTAL_SPLIT_APK_BYTES:
+            raise ValueError("APK split set exceeds the aggregate APK size limit")
+        if total_dex_bytes > _MAX_TOTAL_SPLIT_DEX_BYTES:
+            raise ValueError("APK split set exceeds the aggregate DEX size limit")
+        if total_native_bytes > _MAX_TOTAL_SPLIT_NATIVE_BYTES:
+            raise ValueError("APK split set exceeds the aggregate native library size limit")
+        inventories.append(inventory)
+
+    per_apk: list[dict[str, Any]] = []
+    for (path, manifest), inventory in zip(manifests, inventories, strict=True):
         native = inspect_apk_native_libraries(path, inventory["native_libraries"])
         dex = inspect_apk_dex(
             path,
