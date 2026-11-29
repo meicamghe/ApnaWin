@@ -45,6 +45,7 @@ class Transport(str, Enum):
     XRAY = "xray"
     OPENVPN = "openvpn"
     SOCKS = "socks"
+    SSH = "ssh"
 
 
 @dataclass(frozen=True, slots=True)
