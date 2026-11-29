@@ -5,7 +5,9 @@ import hashlib
 import os
 import re
 import stat
+import lzma
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -156,7 +158,7 @@ def inspect_apk(path: str | Path) -> dict[str, Any]:
                         "file_size_bytes": member_size,
                         "sha256": member_digest.hexdigest(),
                     })
-        except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
+        except (zipfile.BadZipFile, OSError, RuntimeError, EOFError, zlib.error, lzma.LZMAError) as exc:
             raise ValueError("APK is not a readable ZIP archive") from exc
 
         after = os.fstat(stream.fileno())
