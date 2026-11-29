@@ -45,13 +45,13 @@ def run_apkanalyzer(
     total_output_bytes = 0
 
     def drain(name: str, stream) -> None:
+        nonlocal total_output_bytes
         buffer = buffers[name]
         try:
             while True:
                 chunk = stream.read(64 * 1024)
                 if not chunk:
                     return
-                nonlocal total_output_bytes
                 with output_lock:
                     if total_output_bytes + len(chunk) > max_output_bytes:
                         overflow.set()
