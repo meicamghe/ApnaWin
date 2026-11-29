@@ -69,3 +69,31 @@ def test_runner_sanitizes_nonzero_exit():
             "timed out",
             "too large",
         )
+
+
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), "5"])
+def test_runner_rejects_invalid_timeout_before_starting_process(timeout, monkeypatch):
+    monkeypatch.setattr(
+        subprocess,
+        "Popen",
+        lambda *args, **kwargs: pytest.fail("invalid timeout must be rejected before spawn"),
+    )
+    with pytest.raises(ValueError, match="finite positive number"):
+        run_apkanalyzer(
+            sys.executable, ["-c", "pass"], timeout, 1024,
+            "failed", "timed out", "too large",
+        )
+
+
+@pytest.mark.parametrize("limit", [True, False, 0, -1, 1.5, "1024"])
+def test_runner_requires_positive_integer_output_limit(limit, monkeypatch):
+    monkeypatch.setattr(
+        subprocess,
+        "Popen",
+        lambda *args, **kwargs: pytest.fail("invalid output limit must be rejected before spawn"),
+    )
+    with pytest.raises(ValueError, match="positive integer"):
+        run_apkanalyzer(
+            sys.executable, ["-c", "pass"], 1, limit,
+            "failed", "timed out", "too large",
+        )
