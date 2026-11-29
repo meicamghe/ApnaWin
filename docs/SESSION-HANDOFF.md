@@ -440,3 +440,17 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Added finite-positive timeout validation to DEX inspection, manifest inspection, and the shared apkanalyzer subprocess runner. Rejects booleans, strings, NaN, infinity, zero, and negative values before tool lookup or process creation.
 - Shared runner now requires a positive integer output limit.
 - Added parameterized tests; not executed in this environment.
+
+
+## Parallel reverse-engineering continuation — 2026-11-29
+
+Current working branch: research/parallel-re-audit-20261128.
+
+This continuation added:
+- A shared 30-second wall-clock deadline across per-class DEX linkage scans, including manifest VPN service classes; per-class subprocess timeout is capped at four seconds. Reports now distinguish selected classes from classes actually inspected and mark truncation.
+- Finite timeout validation in DEX, manifest, and the shared apkanalyzer runner. Invalid booleans, strings, NaN, infinities, zero, negative, and over-limit values are rejected before tool lookup or process creation. Output limits must be positive integers.
+- Catalog decryptor bounds: 16 MiB Base64 envelope; 12 MiB decoded ciphertext and plaintext; bounded file reads; controlled deep-JSON rejection; atomic output replacement. POSIX output uses mode 0600. On Windows, the temporary file inherits the destination directory ACL; secure directory ACLs remain the user's responsibility.
+- Regression tests for DEX scan deadlines, timeout argument validation, catalog bounds, symlink-safe output replacement, and nested JSON.
+- Inventory of checked-in APK splits and ABI coverage, with libputils.so tracked as unclassified.
+
+Validation status: source and test files were re-fetched from the branch and key edits were statically checked. No pytest, Ruff, APK/DEX binary analysis, REA run, CI workflow, Windows build, PR, or merge was executed in this continuation. A local clone attempt could not resolve GitHub from the execution container; the GitHub connector's binary fetch route returns empty content for ELF files. Therefore the remaining binary provenance and runtime questions are unchanged.
