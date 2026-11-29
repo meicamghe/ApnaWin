@@ -85,6 +85,9 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     report = apk_dex_set.inspect_apk_dex_set([split, base])
 
     assert report["apk_count"] == 2
+    assert report["format"] == "apnawin-apk-dex-split-set-v2"
+    assert report["per_apk"][0]["apk_sha256"] == "a" * 64
+    assert report["per_apk"][0]["native_library_inspection"]["native_code_executed"] is False
     assert report["package_name"] == "com.example"
     assert report["manifest_services"] == [".vpn.TunnelService"]
     assert report["dex_file_count_total"] == 2
@@ -236,6 +239,16 @@ def test_split_set_rejects_conflicting_service_class_resolution(tmp_path, monkey
         apk_dex_set,
         "inspect_apk_manifest",
         lambda path, **kwargs: manifests[Path(path).name],
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_inventory",
+        lambda path: {"sha256": "c" * 64, "native_libraries": []},
+    )
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_native_libraries",
+        lambda path, libraries: {"libraries": [], "native_code_executed": False},
     )
 
     def inspect(path, manifest_services, **kwargs):
