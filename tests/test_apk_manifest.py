@@ -193,7 +193,7 @@ def test_parser_deduplicates_duplicate_vpn_service_names():
     assert len(report["components"]) == 2
 
 
-@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, "5"])
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, 10**1000, "5"])
 def test_manifest_inspector_rejects_invalid_timeout_before_tool_lookup(
     tmp_path, monkeypatch, timeout
 ):
