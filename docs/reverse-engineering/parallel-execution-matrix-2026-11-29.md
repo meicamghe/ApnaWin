@@ -278,3 +278,11 @@ The Xray runner's own contract is intentionally conservative: a running process 
 ## Go pclntab parser resource limits — 2026-11-29
 
 The offline Go pclntab parser now applies explicit limits to PT_LOAD segment count (128), symbol tables (16), aggregate symbol entries (1,000,000), retained function symbols (250,000), and recovered function count (250,000), in addition to the 64 MiB ELF input cap and 4 KiB per function name. Regression tests were added but not executed. The observed APNA Xray function table (~39,856 entries) remains below the configured function cap; this is headroom assessment from prior static evidence, not a new binary run.
+
+
+## Additional static-analysis hardening — 2026-11-29
+
+- Catalog summary parser: duplicate-key and non-standard-constant rejection plus a 64-level lexical nesting limit before JSON decoding.
+- Go ELF parser: linearized symbol-name string-table scanning and enforced the retained-function-symbol cap across all symbol tables.
+- DEX aggregate deadline: oversized integer timestamps now fail validation before analyzer lookup.
+- Tests are authored but unexecuted. These are parser/resource-hardening changes only; they do not add any APNA protocol implementation or establish native runtime behavior.
