@@ -179,3 +179,11 @@ A source-tree audit found a documentation/source mismatch:
 - The repository's Python source tree contains no VLESS/VMess/Trojan/Shadowsocks/Hysteria2 share-link parser, URI-to-outbound converter, or corresponding protocol URI tests. The reviewed Xray process module supervises Xray; it does not parse share links.
 - Therefore the earlier docs/xray-share-link-import.md claim that those URI schemes were implemented was incorrect. The document has been corrected to describe the actual JSON-config import and list share-link conversion as unimplemented.
 - This is a repository-source finding, not a claim about code outside this branch or the upstream Android APK. No protocol implementation was added in this pass.
+
+
+### O. Decrypted catalog summary JSON hardening — 2026-11-29
+
+- The summary-only catalog path now rejects duplicate object keys and non-standard JSON constants (NaN, Infinity, -Infinity) rather than accepting Python json decoder extensions or silently keeping the last duplicate value.
+- Added a lexical nesting-depth guard (default maximum 64) before json.loads, complementing the existing 12 MiB plaintext cap and RecursionError handling.
+- Added regression tests for duplicate keys, non-standard constants, and the configured depth limit. Tests are authored but not executed.
+- The optional private JSON output mode still preserves the original decrypted bytes; this strict parsing applies to the summary/validation path before any output is written.
