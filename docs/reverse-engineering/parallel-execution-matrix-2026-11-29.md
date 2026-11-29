@@ -181,3 +181,11 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Converted JSON recursion exhaustion into a controlled validation error.
 - Replaced direct truncate-and-write of credential-bearing JSON with a same-directory temporary file, owner-only creation mode, flush/fsync, and atomic replacement. A destination symlink is replaced rather than followed.
 - Added regression tests for limits, nested JSON, private output permissions, cleanup, and symlink behavior. Tests are not executed.
+
+
+## Aggregate DEX class-scan deadline — 2026-11-29
+
+- Review found that the existing 4-second linkage scan timeout was per class, not per APK. With up to 64 heuristic classes plus manifest service classes, worst-case subprocess time could multiply into several minutes.
+- DEX inspection now shares one 30-second monotonic wall-clock budget across manifest-service class inspection and heuristic linkage scanning. Each individual class call remains capped at 4 seconds and the caller's timeout.
+- Classes not inspected after the deadline remain explicitly incomplete; the report marks linkage scanning truncated and reports the number actually inspected rather than the number merely selected.
+- Added a deterministic fake-clock regression test. It is authored, not executed.
