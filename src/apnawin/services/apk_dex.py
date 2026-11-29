@@ -544,9 +544,9 @@ def inspect_apk_dex(
     if (
         isinstance(timeout, bool)
         or not isinstance(timeout, (int, float))
-        or not math.isfinite(timeout)
         or timeout <= 0
         or timeout > _MAX_TIMEOUT_SECONDS
+        or not math.isfinite(timeout)
     ):
         raise ValueError("apkanalyzer timeout is outside the allowed range")
     resolved = shutil.which(executable)
