@@ -86,18 +86,18 @@ def test_reject_truncated_name_list():
 
 
 
-def _transport_packet(payload: bytes, padding: bytes = bytes(4)) -> bytes:
+def _transport_packet(payload: bytes, padding: bytes = bytes(5)) -> bytes:
     packet_length = 1 + len(payload) + len(padding)
     return struct.pack(">I", packet_length) + bytes([len(padding)]) + payload + padding
 
 
 def test_parse_unencrypted_transport_packet():
-    packet = _transport_packet(b"\x14hello", bytes(range(5, 13)))
+    packet = _transport_packet(b"\x14hello", bytes(range(5, 10)))
     result = parse_unencrypted_transport_packet(packet)
     assert result.packet_length == len(packet) - 4
-    assert result.padding_length == 8
+    assert result.padding_length == 5
     assert result.payload == b"\x14hello"
-    assert result.padding == bytes(range(5, 13))
+    assert result.padding == bytes(range(5, 10))
 
 
 @pytest.mark.parametrize(
