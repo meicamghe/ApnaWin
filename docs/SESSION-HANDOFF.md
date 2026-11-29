@@ -600,3 +600,10 @@ Validation status: source and test files were re-fetched from the branch and key
 - Existing UI tests cover JSON config import/encryption and Connect gating, not share-link parsing.
 - The prior documentation's claim that share-link schemes were implemented was incorrect. Do not claim generic URI support or APNA protocol support until source code and tests exist.
 - APNA's missing OpenVPNClient dispatch/payload still blocks category-to-worker mapping. XHTTP appears in recovered APNA VLESS templates and must be represented explicitly if conversion is implemented.
+
+
+## Updater catalog summary parser hardening — 2026-11-29
+
+- tools/decrypt_apnawin_catalog.py summary parsing now enforces a 64-level lexical JSON nesting limit, rejects duplicate keys, and rejects non-standard constants (NaN, infinities).
+- Regression tests were added for duplicate keys, constants and depth. They have not been executed.
+- Summary output remains redacted; optional decrypted JSON output is still explicitly credential-bearing and owner-only on POSIX.
