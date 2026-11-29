@@ -554,7 +554,7 @@ Validation status: source and test files were re-fetched from the branch and key
 
 - Fixed a concrete pre-validation allocation issue in `tools/recover_go_pclntab.py`: CLI input previously used unbounded `Path.read_bytes()` before the parser's 64 MiB check. The CLI now reads at most the configured limit plus one sentinel byte and rejects oversized files before passing bytes to the parser.
 - Added tests for exact-limit acceptance and over-limit rejection. Tests were authored but not run.
-- The split-set aggregate timeout and service-cardinality findings remain hardening candidates; see the parallel static audit update.
+- Split-set service cardinality and analyzer wall-clock amplification have since been addressed; see the dedicated hardening entries below. Tests remain unexecuted.
 
 
 
@@ -564,7 +564,7 @@ Validation status: source and test files were re-fetched from the branch and key
 - inspect_apk_dex_set now rejects more than 512 unique VPN services across all manifests before native ELF or DEX inspection; previously the per-manifest cap could be multiplied across up to 64 splits.
 - The public split-set API now validates its analyzer timeout before inventory work (finite numeric value, greater than zero, at most 30 seconds).
 - Regression tests were added for cross-split service amplification and invalid timeout inputs. They have not been executed.
-- The aggregate split-set wall-clock deadline remains outstanding; per-manifest and per-APK timeouts can still multiply across a large split set.
+- The aggregate split-set wall-clock deadline was subsequently implemented across manifest and DEX analyzer subprocess calls; see the later deadline entry below. Tests remain unexecuted.
 
 ## User execution-environment preference — 2026-11-29
 
