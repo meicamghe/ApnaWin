@@ -343,14 +343,14 @@ def test_split_set_enforces_aggregate_native_size_before_elf_inspection(tmp_path
 
 
 @pytest.mark.parametrize(
-    ("inventory_field", "size_field", "limit_name", "error"),
+    ("inventory_field", "size_field", "expected_error"),
     [
-        ("dex_members", "file_size_bytes", "_MAX_TOTAL_SPLIT_DEX_BYTES", "aggregate DEX size limit"),
-        ("native_libraries", "file_size_bytes", "_MAX_TOTAL_SPLIT_NATIVE_BYTES", "aggregate native library size limit"),
+        ("dex_members", "file_size_bytes", "invalid DEX member size"),
+        ("native_libraries", "file_size_bytes", "invalid native library size"),
     ],
 )
 def test_split_set_rejects_invalid_member_size_metadata(
-    tmp_path, monkeypatch, inventory_field, size_field, limit_name, error
+    tmp_path, monkeypatch, inventory_field, size_field, expected_error
 ):
     base = tmp_path / "base.apk"
     base.write_bytes(b"placeholder")
@@ -372,5 +372,5 @@ def test_split_set_rejects_invalid_member_size_metadata(
     else:
         inventory["dex_members"][0][size_field] = "bad"
     monkeypatch.setattr(apk_dex_set, "inspect_apk_inventory", lambda path: inventory)
-    with pytest.raises(ValueError, match="invalid"):
+    with pytest.raises(ValueError, match=expected_error):
         apk_dex_set.inspect_apk_dex_set([base])
