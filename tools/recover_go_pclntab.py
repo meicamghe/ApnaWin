@@ -86,6 +86,7 @@ class _ElfImage:
                         if symbol_entry_count > _MAX_SYMBOL_ENTRIES:
                             raise ValueError("ELF symbol entries exceed the analysis limit")
                         symbol_strings = data[str_off:str_off + str_size]
+                        function_candidates: list[tuple[int, int, int]] = []
                         for symbol_offset in range(sym_off, sym_off + sym_size, sym_entsize):
                             st_name, st_info, _other, st_shndx, st_value, st_size = struct.unpack_from(
                                 "<IBBHQQ", data, symbol_offset
@@ -94,18 +95,40 @@ class _ElfImage:
                                 continue
                             if st_name >= len(symbol_strings):
                                 raise ValueError("ELF function symbol name is outside its string table")
-                            symbol_end = symbol_strings.find(b"\0", st_name)
-                            if symbol_end < 0:
-                                raise ValueError("ELF function symbol name is not NUL-terminated")
-                            if symbol_end - st_name > _MAX_SYMBOL_NAME_BYTES:
-                                raise ValueError("ELF function symbol name exceeds the analysis limit")
-                            try:
-                                symbol_name = symbol_strings[st_name:symbol_end].decode("utf-8")
-                            except UnicodeDecodeError:
-                                continue
-                            self.function_symbols.append((symbol_name, st_value, st_size))
-                            if len(self.function_symbols) > _MAX_FUNCTION_SYMBOLS:
+                            function_candidates.append((st_name, st_value, st_size))
+                            if len(function_candidates) > _MAX_FUNCTION_SYMBOLS:
                                 raise ValueError("ELF function symbols exceed the analysis limit")
+
+                        # Sort offsets so each string-table byte is scanned at most
+                        # once for a terminating NUL. ELF symbol-table order is not
+                        # guaranteed to be ordered by st_name; repeated independent
+                        # suffix searches would permit quadratic CPU amplification.
+                        previous_offset = -1
+                        previous_end = -1
+                        previous_name = ""
+                        for st_name, st_value, st_size in sorted(function_candidates):
+                            if st_name == previous_offset:
+                                symbol_name = previous_name
+                            else:
+                                if st_name > previous_end:
+                                    search_end = min(
+                                        len(symbol_strings),
+                                        st_name + _MAX_SYMBOL_NAME_BYTES + 1,
+                                    )
+                                    symbol_end = symbol_strings.find(b"\\0", st_name, search_end)
+                                    if symbol_end < 0:
+                                        raise ValueError(
+                                            "ELF function symbol name exceeds the analysis limit or is not NUL-terminated"
+                                        )
+                                    previous_end = symbol_end
+                                try:
+                                    symbol_name = symbol_strings[st_name:previous_end].decode("utf-8")
+                                except UnicodeDecodeError:
+                                    symbol_name = ""
+                                previous_offset = st_name
+                                previous_name = symbol_name
+                            if symbol_name:
+                                self.function_symbols.append((symbol_name, st_value, st_size))
                     for section in section_headers:
                         name_off, _kind, flags, address, _offset, size = section[:6]
                         if not (flags & 0x4) or not size or name_off >= len(names):
