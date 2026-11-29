@@ -141,3 +141,27 @@ def test_read_elf_file_rejects_input_over_configured_limit(tmp_path, monkeypatch
     path.write_bytes(b"123456789")
     with pytest.raises(ValueError, match="exceeds the allowed size"):
         pclntab.read_elf_file(path)
+
+
+def test_rejects_function_count_above_configured_limit(monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_FUNCTIONS", 1)
+    with pytest.raises(ValueError, match="function/file counts exceed bounds"):
+        recover_go_pclntab(_fixture(), 0x1000, allow_stomped_magic=True)
+
+
+def test_rejects_excessive_load_segment_count(monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_LOAD_SEGMENTS", 1)
+    with pytest.raises(ValueError, match="too many file-backed PT_LOAD"):
+        pclntab._ElfImage(_fixture())
+
+
+def test_rejects_excessive_symbol_table_count(monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_SYMBOL_TABLES", 0)
+    with pytest.raises(ValueError, match="too many symbol tables"):
+        recover_go_pclntab(_fixture_with_zero_text_start(), 0x1000)
+
+
+def test_rejects_excessive_symbol_entry_count(monkeypatch):
+    monkeypatch.setattr(pclntab, "_MAX_SYMBOL_ENTRIES", 1)
+    with pytest.raises(ValueError, match="symbol entries exceed"):
+        recover_go_pclntab(_fixture_with_zero_text_start(), 0x1000)
