@@ -67,7 +67,14 @@ def test_split_set_finds_service_class_defined_in_non_base_split(tmp_path, monke
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "a" * 64, "file_size_bytes": 10, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}], "native_libraries": []},
+        lambda path: {
+            "sha256": "a" * 64,
+            "file_size_bytes": 10,
+            "dex_members": [
+                {"apk_member": "classes.dex", "file_size_bytes": 3, "sha256": "d" * 64}
+            ],
+            "native_libraries": [],
+        },
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -164,7 +171,14 @@ def test_split_set_aggregates_process_builder_start_without_instance_claim(tmp_p
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "b" * 64, "file_size_bytes": 10, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}], "native_libraries": []},
+        lambda path: {
+            "sha256": "b" * 64,
+            "file_size_bytes": 10,
+            "dex_members": [
+                {"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}
+            ],
+            "native_libraries": [],
+        },
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -247,7 +261,14 @@ def test_split_set_rejects_conflicting_service_class_resolution(tmp_path, monkey
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_inventory",
-        lambda path: {"sha256": "c" * 64, "file_size_bytes": 10, "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}], "native_libraries": []},
+        lambda path: {
+            "sha256": "c" * 64,
+            "file_size_bytes": 10,
+            "dex_members": [
+                {"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}
+            ],
+            "native_libraries": [],
+        },
     )
     monkeypatch.setattr(
         apk_dex_set,
@@ -346,7 +367,9 @@ def test_split_set_enforces_aggregate_resource_limits_before_elf_inspection(
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_native_libraries",
-        lambda *args, **kwargs: pytest.fail("native inspection must not start before aggregate preflight"),
+        lambda *args, **kwargs: pytest.fail(
+            "native inspection must not start before aggregate preflight"
+        ),
     )
     with pytest.raises(ValueError, match=message):
         apk_dex_set.inspect_apk_dex_set([base, split])
@@ -355,6 +378,7 @@ def test_split_set_enforces_aggregate_resource_limits_before_elf_inspection(
 @pytest.mark.parametrize(
     ("inventory_field", "size_field", "expected_error"),
     [
+        ("apk_file_size", "file_size_bytes", "invalid APK file size"),
         ("dex_members", "file_size_bytes", "invalid DEX member size"),
         ("native_libraries", "file_size_bytes", "invalid native library size"),
     ],
@@ -375,7 +399,9 @@ def test_split_set_rejects_invalid_member_size_metadata(
         "dex_members": [{"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}],
         "native_libraries": [],
     }
-    if inventory_field == "native_libraries":
+    if inventory_field == "apk_file_size":
+        inventory["file_size_bytes"] = "bad"
+    elif inventory_field == "native_libraries":
         inventory["native_libraries"] = [
             {"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": "bad"}
         ]
