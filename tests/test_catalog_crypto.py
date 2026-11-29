@@ -1,5 +1,8 @@
 import base64
 import json
+import os
+import stat
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +17,8 @@ from tools.decrypt_apnawin_catalog import (
     catalog_summary,
     decrypt_bytes,
     decrypt_catalog,
+    _read_bounded_input,
+    _write_private_output,
 )
 
 
@@ -129,3 +134,55 @@ def test_catalog_summary_handles_non_string_untrusted_labels():
     summary = catalog_summary(plaintext)
     assert summary["payload_category_counts"] == {"unknown": 1}
     assert summary["payload_category_method_counts"] == {"unknown": {"unknown": 1}}
+
+
+def test_catalog_envelope_and_plaintext_limits(monkeypatch):
+    from tools import decrypt_apnawin_catalog as catalog_tool
+
+    monkeypatch.setattr(catalog_tool, "_MAX_ENVELOPE_BYTES", 4)
+    with pytest.raises(ValueError, match="envelope exceeds the size limit"):
+        decrypt_catalog(b"AAAAA")
+
+    monkeypatch.setattr(catalog_tool, "_MAX_ENVELOPE_BYTES", 16)
+    monkeypatch.setattr(catalog_tool, "_MAX_CIPHERTEXT_BYTES", 4)
+    with pytest.raises(ValueError, match="ciphertext exceeds the catalog size limit"):
+        decrypt_catalog(base64.b64encode(b"12345678"))
+
+    monkeypatch.setattr(catalog_tool, "_MAX_PLAINTEXT_BYTES", 4)
+    with pytest.raises(ValueError, match="decrypted catalog exceeds the size limit"):
+        catalog_summary(b'{"a":1}')
+
+
+def test_bounded_catalog_file_read_rejects_oversized_file(tmp_path, monkeypatch):
+    from tools import decrypt_apnawin_catalog as catalog_tool
+
+    source = tmp_path / "catalog.b64"
+    source.write_bytes(b"12345")
+    monkeypatch.setattr(catalog_tool, "_MAX_ENVELOPE_BYTES", 4)
+    with pytest.raises(ValueError, match="envelope exceeds the size limit"):
+        _read_bounded_input(source)
+
+
+def test_private_output_is_atomic_and_owner_only(tmp_path):
+    destination = tmp_path / "private" / "catalog.json"
+    _write_private_output(destination, b'{"secret":"value"}')
+
+    assert destination.read_bytes() == b'{"secret":"value"}'
+    assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+    assert not list(destination.parent.glob(".catalog.json.*.tmp"))
+
+
+def test_private_output_replaces_symlink_without_following_it(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("do not overwrite")
+    destination = tmp_path / "catalog.json"
+    try:
+        destination.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is unavailable on this platform")
+
+    _write_private_output(destination, b"private catalog")
+
+    assert destination.read_bytes() == b"private catalog"
+    assert not destination.is_symlink()
+    assert target.read_text() == "do not overwrite"
