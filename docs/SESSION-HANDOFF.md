@@ -548,3 +548,10 @@ Validation status: source and test files were re-fetched from the branch and key
 - Follow-up review of `apk_dex_set.py`, `apk_manifest.py` and their tests identified two additional resource-hardening candidates: the split-set has no aggregate wall-clock deadline across up to 64 APKs, and its union of up to 512 VPN service components per manifest has no aggregate cardinality cap before that union is passed to every APK's DEX inspector.
 - These are code-derived amplification risks, not observed failures or demonstrated exploits. Recommended fixes/tests are documented in [parallel static audit update](reverse-engineering/parallel-static-audit-update-2026-11-29.md).
 - No source code was changed for these candidates in this pass because the behavior needs a carefully designed aggregate deadline and a regression test; no local execution environment is being used.
+
+
+## Go pclntab CLI bounded-read fix — 2026-11-29
+
+- Fixed a concrete pre-validation allocation issue in `tools/recover_go_pclntab.py`: CLI input previously used unbounded `Path.read_bytes()` before the parser's 64 MiB check. The CLI now reads at most the configured limit plus one sentinel byte and rejects oversized files before passing bytes to the parser.
+- Added tests for exact-limit acceptance and over-limit rejection. Tests were authored but not run.
+- The split-set aggregate timeout and service-cardinality findings remain hardening candidates; see the parallel static audit update.
