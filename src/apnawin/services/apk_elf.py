@@ -1,5 +1,7 @@
 """Bounded, metadata-only ELF and JNI export inspection for APK libraries."""
 from __future__ import annotations
+
+import hashlib
 import struct
 import zipfile
 from pathlib import Path
@@ -639,7 +641,11 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                 continue
             name = f"lib/{item['abi']}/{item['library_name']}"
             size = item.get("file_size_bytes")
-            base = {"abi": item["abi"], "library_name": item["library_name"]}
+            base = {
+                "abi": item["abi"],
+                "library_name": item["library_name"],
+                "apk_member": name,
+            }
             if not isinstance(size, int) or size < 0 or size > _MAX_ELF_BYTES:
                 results.append({**base, "inspection_status": "skipped_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                 skipped += 1
@@ -654,8 +660,15 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                 if len(data) > _MAX_ELF_BYTES or len(data) != size:
                     raise ValueError("native library size does not match bounded metadata")
                 total_bytes += len(data)
+                member_sha256 = hashlib.sha256(data).hexdigest()
                 parsed = inspect_elf_bytes(data)
-                results.append({**base, **parsed, **_abi_compatibility(item["abi"], parsed)})
+                results.append({
+                    **base,
+                    "file_size_bytes": len(data),
+                    "member_sha256": member_sha256,
+                    **parsed,
+                    **_abi_compatibility(item["abi"], parsed),
+                })
             except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile):
                 results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                 skipped += 1
