@@ -132,6 +132,6 @@ The local decryptor now applies explicit size limits at each untrusted-data boun
 - Decrypted plaintext / JSON summary input: 12 MiB maximum.
 - File input is read with a limit-plus-one bounded read, rather than unbounded Path.read_bytes().
 - Deeply nested JSON recursion failures are converted into a controlled ValueError.
-- --output now writes to a temporary file created in the destination directory with owner-only creation permissions, flushes and fsyncs it, then atomically replaces the destination. A destination symlink is replaced as a link rather than followed.
+- --output now writes to a temporary file created in the destination directory with owner-only creation permissions, flushes and fsyncs it, then atomically replaces the destination. A destination symlink is replaced as a link rather than followed. On POSIX, the temporary file is mode 0600; on Windows, it inherits the destination directory ACL, which must be appropriately restricted.
 
 Regression tests cover each size boundary, bounded file reads, output mode/atomic cleanup, symlink replacement, and excessive JSON nesting. Tests are authored but have not been executed. These limits are defensive engineering bounds; the observed updater response is substantially smaller. No plaintext catalog or credentials were committed.
