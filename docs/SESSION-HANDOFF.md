@@ -418,3 +418,10 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Credential-bearing output now uses a same-directory temporary file, owner-only creation permissions, fsync, and atomic replacement; a destination symlink is replaced rather than followed.
 - Added regression tests for all of these behaviors. They are authored, not executed.
 - No raw catalog, credentials, payload data, or endpoint values were added to the repository.
+
+
+### DEX analysis wall-clock budget — 2026-11-29
+
+- Added a shared 30-second monotonic deadline across manifest-service and heuristic class-code scans; per-class timeout is capped at 4 seconds.
+- When the budget expires, remaining classes are left uninspected, service metadata reports incomplete native-method inspection, and linkage_scan_truncated is true. The inspected-class count now reflects actual completed scans.
+- Added a deterministic fake-clock regression test. Not executed in this environment.
