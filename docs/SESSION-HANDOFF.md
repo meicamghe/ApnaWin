@@ -454,3 +454,11 @@ This continuation added:
 - Inventory of checked-in APK splits and ABI coverage, with libputils.so tracked as unclassified.
 
 Validation status: source and test files were re-fetched from the branch and key edits were statically checked. No pytest, Ruff, APK/DEX binary analysis, REA run, CI workflow, Windows build, PR, or merge was executed in this continuation. A local clone attempt could not resolve GitHub from the execution container; the GitHub connector's binary fetch route returns empty content for ELF files. Therefore the remaining binary provenance and runtime questions are unchanged.
+
+
+### Follow-up static review — 2026-11-29
+
+- Corrected an error-message/test mismatch in the aggregate split-set metadata validator: invalid APK file-size metadata now reports the exact validation category expected by the regression test.
+- Tightened `run_apkanalyzer` output accounting so the configured byte ceiling applies to combined stdout and stderr, not independently to each pipe. The concurrent drain threads share a lock-protected aggregate counter; overflow terminates the child process.
+- Added a regression test where stdout and stderr are each below the configured limit but exceed it in aggregate.
+- These changes were committed through the research branch only. Tests remain authored, not executed; no CI, Windows build, binary analysis, PR, merge, or main-branch modification.
