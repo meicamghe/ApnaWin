@@ -179,7 +179,7 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - Added a 16 MiB cap for Base64 envelope input and 12 MiB caps for decoded ciphertext and decrypted JSON.
 - Replaced unbounded input reads with a bounded limit-plus-one read to detect oversized files and concurrent growth.
 - Converted JSON recursion exhaustion into a controlled validation error.
-- Replaced direct truncate-and-write of credential-bearing JSON with a same-directory temporary file, owner-only creation mode, flush/fsync, and atomic replacement. A destination symlink is replaced rather than followed.
+- Replaced direct truncate-and-write of credential-bearing JSON with a same-directory temporary file, owner-only creation mode, flush/fsync, and atomic replacement. A destination symlink is replaced rather than followed. POSIX mode 0600 is used; Windows ACLs are inherited from the destination directory and require appropriate directory permissions.
 - Added regression tests for limits, nested JSON, private output permissions, cleanup, and symlink behavior. Tests are not executed.
 
 
