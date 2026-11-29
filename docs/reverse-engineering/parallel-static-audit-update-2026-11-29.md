@@ -169,3 +169,13 @@ These are parser resource bounds, not a change to Go format interpretation. Test
 - DEX inspection now applies the remaining aggregate budget to dex-list, class-list, linkage-class and reference commands. If the aggregate deadline expires, the split-set fails closed rather than returning a success-shaped partial result.
 - Added fake-clock regression tests for remaining-budget propagation, stopping before the next manifest, and DEX command budgets. Tests are authored but not executed.
 - The deadline covers Android analyzer subprocess work, not the preceding bounded APK inventory or native ELF parsing; those remain constrained by their byte/count limits rather than a wall-clock cancellation mechanism.
+
+
+### N. Xray share-link implementation claim correction — 2026-11-29
+
+A source-tree audit found a documentation/source mismatch:
+- The current branch contains a JSON Xray TUN config import action in app.py and a DPAPI-backed XrayConfigStore.
+- The UI test exercises importing a complete JSON config and verifies encryption/Connect gating.
+- The repository's Python source tree contains no VLESS/VMess/Trojan/Shadowsocks/Hysteria2 share-link parser, URI-to-outbound converter, or corresponding protocol URI tests. The reviewed Xray process module supervises Xray; it does not parse share links.
+- Therefore the earlier docs/xray-share-link-import.md claim that those URI schemes were implemented was incorrect. The document has been corrected to describe the actual JSON-config import and list share-link conversion as unimplemented.
+- This is a repository-source finding, not a claim about code outside this branch or the upstream Android APK. No protocol implementation was added in this pass.
