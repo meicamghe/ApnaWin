@@ -26,6 +26,7 @@ Build a native Windows 10/11 client that offers a clear desktop workflow for tun
 
 - Native PySide6 application shell.
 - Add, edit, select and remove connection profiles.
+- SSH is now selectable as profile metadata and round-trips through the existing strict profile store; this does not imply an SSH engine or an enabled Connect action.
 - Profile metadata is stored as UTF-8 JSON under the current user's application-data directory.
 - The profile format stores only name, transport, endpoint host and port. It does not store credentials or private keys.
 - Profile loading validates strict JSON/schema types, rejects duplicate JSON keys and duplicate case-insensitive profile names, and rejects unsupported format versions or unexpected fields.
