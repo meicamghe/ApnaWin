@@ -384,3 +384,12 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 
 - Corrected `parse_identification_line` to count line-ending bytes toward the SSH 255-byte identification-line limit.
 - Added a 255-byte CRLF acceptance / 256-byte rejection test. It has not been executed.
+
+
+### Split-set preflight ordering hardening — 2026-11-29
+
+- Moved aggregate filesystem-size preflight ahead of ZIP hashing and external manifest tooling.
+- Moved all `apkanalyzer` manifest inspection until after every split inventory has passed aggregate APK, DEX, and native-member size checks. Native ELF inspection remains after the same preflight.
+- Expanded the aggregate-limit regression test to fail if manifest tooling or ELF inspection starts before rejection.
+- This reduces avoidable work for oversized split sets; it does not establish real APK analysis or runtime protocol behavior. Tests remain unexecuted.
+- No CI, Windows build, PR, merge, or `main` modification.
