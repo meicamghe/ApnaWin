@@ -95,3 +95,11 @@ Reverse engineering is not complete until:
 - no endpoint, credential, SNI, path, port, cipher, or security behavior is guessed.
 
 A successful process launch, catalog record, compiled library symbol, or passing synthetic parser test alone is not an end-to-end protocol acceptance result.
+
+
+## Native APK-member hash matching improvement — 2026-11-29
+
+- Extended `inspect_apk_native_libraries` to report the exact archive member path, uncompressed member size, and SHA-256 for every native member successfully read within the existing bounds.
+- This makes it possible to prove whether a separately supplied ELF (for example a Go engine analyzed outside the APK) is byte-for-byte identical to a particular ABI member. Filename similarity and ELF identity alone are insufficient provenance.
+- Hashes are computed from the in-memory bytes already read for ELF inspection; no member is written to disk and no native code is executed. Invalid/non-ELF members remain marked unreadable and do not receive a content hash.
+- Added a deterministic unit assertion for the exact SHA-256 and member path. These changes were committed through GitHub file operations; tests were not executed in this environment.
