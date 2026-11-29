@@ -60,14 +60,16 @@ def inspect_apk_dex_set(
         if type(apk_size) is not int or apk_size < 0:
             raise ValueError("APK inventory returned an invalid file size")
         total_apk_bytes += apk_size
-        total_dex_bytes += sum(
-            member.get("file_size_bytes", -1)
-            for member in inventory["dex_members"]
-        )
-        total_native_bytes += sum(
-            library.get("file_size_bytes", -1)
-            for library in inventory["native_libraries"]
-        )
+        for member in inventory["dex_members"]:
+            member_size = member.get("file_size_bytes")
+            if type(member_size) is not int or member_size < 0:
+                raise ValueError("APK inventory returned an invalid DEX member size")
+            total_dex_bytes += member_size
+        for library in inventory["native_libraries"]:
+            library_size = library.get("file_size_bytes")
+            if type(library_size) is not int or library_size < 0:
+                raise ValueError("APK inventory returned an invalid native library size")
+            total_native_bytes += library_size
         if total_apk_bytes > _MAX_TOTAL_SPLIT_APK_BYTES:
             raise ValueError("APK split set exceeds the aggregate APK size limit")
         if total_dex_bytes > _MAX_TOTAL_SPLIT_DEX_BYTES:
