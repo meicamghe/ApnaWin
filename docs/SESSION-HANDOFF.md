@@ -557,6 +557,15 @@ Validation status: source and test files were re-fetched from the branch and key
 - The split-set aggregate timeout and service-cardinality findings remain hardening candidates; see the parallel static audit update.
 
 
+
+
+## Split-set service-cardinality hardening — 2026-11-29
+
+- inspect_apk_dex_set now rejects more than 512 unique VPN services across all manifests before native ELF or DEX inspection; previously the per-manifest cap could be multiplied across up to 64 splits.
+- The public split-set API now validates its analyzer timeout before inventory work (finite numeric value, greater than zero, at most 30 seconds).
+- Regression tests were added for cross-split service amplification and invalid timeout inputs. They have not been executed.
+- The aggregate split-set wall-clock deadline remains outstanding; per-manifest and per-APK timeouts can still multiply across a large split set.
+
 ## User execution-environment preference — 2026-11-29
 
 - User explicitly said to drop Codespaces. Do not use it, ask the user to open it, or base next steps on Codespaces commands.
