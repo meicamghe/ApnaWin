@@ -551,12 +551,6 @@ def inspect_apk_dex(
         or not math.isfinite(timeout)
     ):
         raise ValueError("apkanalyzer timeout is outside the allowed range")
-    resolved = shutil.which(executable)
-    if resolved is None and Path(executable).is_file():
-        resolved = str(Path(executable).resolve())
-    if resolved is None:
-        raise RuntimeError("Android SDK apkanalyzer was not found on PATH")
-
     if deadline is not None and (
         isinstance(deadline, bool)
         or not isinstance(deadline, (int, float))
@@ -564,6 +558,12 @@ def inspect_apk_dex(
         or (isinstance(deadline, int) and deadline.bit_length() > 1024)
     ):
         raise ValueError("DEX aggregate deadline must be a finite monotonic timestamp")
+
+    resolved = shutil.which(executable)
+    if resolved is None and Path(executable).is_file():
+        resolved = str(Path(executable).resolve())
+    if resolved is None:
+        raise RuntimeError("Android SDK apkanalyzer was not found on PATH")
 
     def command_timeout(requested: float) -> float:
         if deadline is None:
