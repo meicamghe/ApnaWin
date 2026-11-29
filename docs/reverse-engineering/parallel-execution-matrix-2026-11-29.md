@@ -164,3 +164,11 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - It inventories all APKs and enforces aggregate APK/DEX/native-member budgets before invoking `apkanalyzer` or parsing ELF members. This avoids spending subprocess or native-parser resources on a split set already known to exceed a configured aggregate bound.
 - Regression coverage now asserts that manifest tooling and native ELF inspection are not invoked when aggregate preflight rejects the set.
 - The tests are authored only; no pytest execution is claimed. This is still static source-level validation, not a run against the real APNA APKs.
+
+
+## Native ELF aggregate-read accounting review — 2026-11-29
+
+- Corrected native-member accounting so every byte read from a ZIP member consumes the aggregate ELF I/O budget, even when the member is malformed and ELF parsing fails.
+- Before this correction, the aggregate counter advanced only after successful parsing; repeated malformed members could therefore trigger repeated bounded reads without consuming the intended total-read budget.
+- Added a regression test with two malformed ELF members and a small aggregate cap; the second member must be skipped after the first member consumes the budget.
+- The regression is authored but not executed. No real APK/native binary was inspected in this change.
