@@ -350,3 +350,11 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - `inspect_apk_dex_set` now includes each split's `dex_members` provenance and uses schema `apnawin-apk-dex-split-set-v3`.
 - Added/updated deterministic tests in `tests/test_apk_inventory.py` and `tests/test_apk_dex_set.py`. These tests are authored but **not executed** here.
 - This improves exact DEX source attribution but does not recover missing `OpenVPNClient` or service definitions. The APK/split files must still be supplied to run the inventory and DEX scanner.
+
+
+### DEX inventory / Android analyzer agreement and split artifact recheck — 2026-11-29
+
+- `inspect_apk_dex_set` now compares sorted `dex_members[].apk_member` values from the bounded ZIP inventory with `dex_files` returned by Android SDK `apkanalyzer` for every split. It raises `ValueError` on disagreement and records `dex_member_inventory_verified: true` only after the lists match.
+- Added a deterministic mismatch test and updated the split test fixtures to provide matching DEX member lists. Static review confirms the new test and cross-check are present; pytest has not been run.
+- Rechecked the research branch Git tree: `APNA-APKs/split_config.arm64_v8a.apk` is present (22,193,156 bytes; Git blob SHA-1 `a0ebce9d509dd5e1371705e729037abff8a097ba`). `libsalamander.so` and `libudpqtwo.so` are also present in the repository tree (blob SHA-1s `b5110da8931109c8da5811d77f87b63cfec5e560` and `32d48b1e31571102603a1a5128d40e85ac7c77aa` respectively). These are Git blob SHA-1 values, not file SHA-256; binary member matching remains pending.
+- The GitHub text-file interface did not expose binary contents, so no ABI split scan or ELF hash comparison was performed. Do not infer class or library membership from filenames/tree presence.
