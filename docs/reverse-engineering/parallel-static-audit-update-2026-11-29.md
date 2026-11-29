@@ -1,0 +1,102 @@
+# Parallel static audit update — 2026-11-29
+
+## Scope
+
+Read-only review of the current research branch after the Revula assessment. This pass used GitHub repository content only. It did not use Codespaces, execute Python tests, install tools, download/materialize APK or ELF bytes, execute native binaries, run CI, or contact APNA endpoints.
+
+Reviewed source snapshots (Git blob SHA):
+- `src/apnawin/services/apk_inventory.py` — `6e4029d829400a9d7e022a502996132348c402ac`
+- `src/apnawin/services/apk_elf.py` — `426aafc6e6b9c56f7723669913dc4e9a7b0226bd`
+- `src/apnawin/services/apk_dex.py` — `1610bc9a791e6bfb7e2cd0641da05638134ac99d`
+- `src/apnawin/services/apk_tool.py` — `94ec75fd2c3e7e6674039db6425066f5cdca7ab6`
+- `src/apnawin/services/ssh_protocol.py` — `c09b2bfc0ee263c42bde1e69a3b19073c9a2280e`
+- `tests/test_apk_tool.py` — read-only inspection
+- `tests/test_apk_elf.py` — read-only inspection
+- `tests/test_ssh_protocol.py` — read-only inspection
+
+## Findings by lane
+
+### A. APK inventory and ZIP bounds
+
+Confirmed in `apk_inventory.py`:
+- Rejects encrypted and symbolic-link ZIP entries.
+- Validates non-negative compressed/uncompressed sizes, per-entry uncompressed size and compression ratio.
+- Applies archive-entry count and aggregate uncompressed-size limits.
+- Hashes the APK from a single opened file descriptor, then inventories ZIP members and hashes DEX members in bounded chunks.
+- Checks the opened file snapshot before/after inspection to detect ordinary concurrent mutation/replacement.
+
+Assessment: this is a suitable first-stage inventory boundary for the current static workflow. It does not establish that every later parser is equally bounded; downstream components must keep their own limits.
+
+### B. ELF and native-library analysis
+
+Confirmed in `apk_elf.py`:
+- ELF byte parser has explicit section/program header, symbol count/table and aggregate input limits.
+- Android ABI compatibility checks ELF class, machine and endianness; it reports identity compatibility, not actual Android loader success.
+- APK member reads are capped at 64 MiB per library and 256 MiB aggregate, and the returned report includes the exact member SHA-256.
+- Malformed or unreadable entries are reported as skipped rather than being treated as valid native libraries.
+
+Assessment: retain this parser as ApnaWin's primary ELF metadata boundary. Exact provenance still requires comparing the returned member hash to the separately supplied standalone ELF hash; filenames and ABI directory labels alone are insufficient.
+
+Follow-up: add adversarial tests for malformed caller-supplied `libraries` rows and duplicate member requests if this function becomes callable outside the inventory pipeline. No such externally reachable path was established in this review.
+
+### C. DEX analysis and linkage evidence
+
+Confirmed in `apk_dex.py`:
+- `apkanalyzer` output is capped at 8 MiB per invocation; DEX file count, class count, candidate count and linkage rows are bounded.
+- The DEX linkage scan uses both a per-class timeout and a shared 30-second wall-clock budget across manifest-service and heuristic scans.
+- Manifest component names are resolved only when package context is available; unresolved relative names are not guessed.
+- The parser exports bounded structural metadata and allowlisted linkage evidence rather than arbitrary smali output.
+
+Assessment: the design is materially more constrained than Revula's reviewed fallback ZIP/DEX path. It still depends on the external Android SDK tool being present and trustworthy; tool output limits do not constitute a complete OS sandbox.
+
+### D. External tool process lifecycle
+
+Confirmed in `apk_tool.py`:
+- Uses argument arrays with `shell=False`, disables stdin, drains stdout/stderr concurrently, applies a shared output cap, and enforces a timeout.
+- On timeout/output overflow it calls `process.kill()` and waits for the direct child; the tests cover bounded stdout/stderr, aggregate output overflow, timeout, and sanitized failures.
+
+Hardening candidate (not a demonstrated exploit): the runner does not create a dedicated process group/session or explicitly terminate descendants. If a future configured analyzer launches helper processes that outlive its direct process, direct-child termination may not clean them up. Before broadening supported analyzers, add a platform-aware process-tree cleanup design and a regression test with a spawned child. Do not claim a leak exists for the current `apkanalyzer` path without observing it.
+
+### E. SSH parser boundary
+
+Confirmed in `ssh_protocol.py`:
+- Identification lines are bounded to 255 bytes including line ending.
+- KEXINIT parsing bounds each name-list and preserves directional algorithm names without aliasing.
+- Binary transport parsing is capped at 256 KiB and validates framing, padding and block alignment.
+- The transport parser explicitly handles only unencrypted packets before NEWKEYS; it does not decrypt, verify MACs, decompress, authenticate peers or negotiate a live session.
+
+The existing SSH tests are synthetic parser tests. They do not establish APNA SSH mode, authentication, post-NEWKEYS transport, forwarding or interoperability. Keep SSH marked as parser-only until the dispatch path and authorized packet evidence are recovered.
+
+### F. Protocol dispatch and native provenance
+
+No new direct evidence was obtained for:
+- the missing `OpenVPNClient.P/X` dispatch implementation;
+- the origin of dynamically loaded service classes;
+- UDPQ or Salamander wire format/handshake;
+- the exact APK ZIP-member hashes of the standalone UDPQ/Salamander binaries;
+- the record-to-worker mapping for Trojan, VLESS, VMess and Shadowsocks catalog entries.
+
+These remain the highest-value evidence gaps. Do not infer runtime protocol from catalog labels, library names or compiled Go package presence.
+
+### G. Revula adoption
+
+No runtime adoption was performed. The prior controlled-adoption decision remains unchanged: do not connect the unmodified Revula MCP server to an agent because its stock registry publishes and dispatches a broad tool surface without an enforced allowlist. A future integration must enforce the same allowlist in both tool discovery and call dispatch, and must use a dedicated staging root. No GPL source was copied into ApnaWin.
+
+## Current repository and execution state
+
+- Branch: `research/parallel-re-audit-20261128`
+- Latest compare at this pass: 241 commits ahead of `main`, 0 behind; merge base equals `main`.
+- `main` unchanged.
+- No Codespaces use in this pass; Codespaces is no longer an execution dependency for the active workflow.
+- No local test execution, tool installation, APK/ELF materialization, binary execution, live network test, CI, Windows build, PR or merge.
+- Existing user-reported SSH result remains 13 synthetic tests passed; it was not rerun here.
+
+## Next parallel actions
+
+1. Recover class definitions and payload provenance across all APK splits once binary bytes are available through a supported local attachment/download route.
+2. Hash-match each standalone native binary against exact ZIP members before deeper ELF/Go analysis.
+3. Resolve the missing dispatch layer before assigning Trojan/VMess/VLESS/Shadowsocks/UDPQ worker semantics.
+4. Keep improving bounded parsers and process lifecycle tests without claiming runtime behavior.
+5. Continue SSH standards-level parser work only where the APNA contract or authorized capture supplies evidence.
+6. Revisit Revula only after a separately reviewed dual-gate MCP allowlist/proxy exists.
+
