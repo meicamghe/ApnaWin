@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import time
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ from apnawin.services.apk_manifest import inspect_apk_manifest
 
 _MAX_APK_SPLITS = 64
 _MAX_SPLIT_SET_VPN_SERVICES = 512
+_MAX_SPLIT_SET_TOOL_TIMEOUT_SECONDS = 120.0
 _MAX_TOTAL_SPLIT_APK_BYTES = 8 * 1024 * 1024 * 1024
 _MAX_TOTAL_SPLIT_DEX_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_TOTAL_SPLIT_NATIVE_BYTES = 512 * 1024 * 1024
@@ -79,10 +81,22 @@ def inspect_apk_dex_set(
 
     # Run manifest tooling only after the complete APK/DEX/native size
     # preflight has succeeded for every split.
-    manifests = [
-        (path, inspect_apk_manifest(path, executable=executable, timeout=timeout))
-        for path in paths
-    ]
+    # One aggregate wall-clock budget covers every manifest and DEX tool call
+    # across the complete split set, not merely each individual APK.
+    deadline = time.monotonic() + _MAX_SPLIT_SET_TOOL_TIMEOUT_SECONDS
+    manifests: list[tuple[Path, dict[str, Any]]] = []
+    for path in paths:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("APK split-set analyzer deadline exceeded")
+        manifests.append((
+            path,
+            inspect_apk_manifest(
+                path,
+                executable=executable,
+                timeout=min(timeout, remaining),
+            ),
+        ))
     package_names = sorted({
         manifest["package_name"]
         for _, manifest in manifests
@@ -108,6 +122,7 @@ def inspect_apk_dex_set(
             timeout=timeout,
             manifest_services=services,
             package_name=package_name,
+            deadline=deadline,
         )
         inventory_dex_names = sorted(
             member["apk_member"] for member in inventory["dex_members"]
