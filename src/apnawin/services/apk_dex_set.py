@@ -1,6 +1,7 @@
 """Aggregate static DEX linkage evidence across APK base/split packages."""
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ from apnawin.services.apk_inventory import inspect_apk as inspect_apk_inventory
 from apnawin.services.apk_manifest import inspect_apk_manifest
 
 _MAX_APK_SPLITS = 64
+_MAX_SPLIT_SET_VPN_SERVICES = 512
 _MAX_TOTAL_SPLIT_APK_BYTES = 8 * 1024 * 1024 * 1024
 _MAX_TOTAL_SPLIT_DEX_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_TOTAL_SPLIT_NATIVE_BYTES = 512 * 1024 * 1024
@@ -23,6 +25,14 @@ def inspect_apk_dex_set(
     """Inspect every APK split and join manifest services to classes across splits."""
     if not apk_paths or len(apk_paths) > _MAX_APK_SPLITS:
         raise ValueError("APK split count is outside the allowed range")
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+        or timeout > 30
+    ):
+        raise ValueError("apkanalyzer timeout is outside the allowed range")
     paths = sorted((Path(path) for path in apk_paths), key=lambda path: path.name)
     if any(not path.is_file() for path in paths):
         raise ValueError("every APK split must be an existing regular file")
@@ -86,6 +96,8 @@ def inspect_apk_dex_set(
         for _, manifest in manifests
         for service in manifest["vpn_services"]
     })
+    if len(services) > _MAX_SPLIT_SET_VPN_SERVICES:
+        raise ValueError("APK split set contains too many VPN services")
 
     per_apk: list[dict[str, Any]] = []
     for (path, manifest), inventory in zip(manifests, inventories, strict=True):
