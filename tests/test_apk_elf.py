@@ -1437,3 +1437,20 @@ def test_native_elf_budget_counts_bytes_from_invalid_members(tmp_path, monkeypat
     assert result["bytes_read_in_memory"] == 11
     assert result["skipped_library_count"] == 2
     assert result["libraries"][1]["inspection_status"] == "skipped_total_size_limit"
+
+
+def test_native_inventory_marks_corrupt_deflate_member_unreadable(tmp_path, monkeypatch):
+    apk = tmp_path / "corrupt-native.apk"
+    with zipfile.ZipFile(apk, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("lib/arm64-v8a/libengine.so", b"not really ELF")
+
+    def broken_read(self, size=-1):
+        raise __import__("zlib").error("corrupt deflate stream")
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", broken_read)
+    result = inspect_apk_native_libraries(
+        apk,
+        [{"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": 14}],
+    )
+    assert result["libraries"][0]["inspection_status"] == "invalid_or_unreadable"
+    assert result["bytes_read_in_memory"] == 0
