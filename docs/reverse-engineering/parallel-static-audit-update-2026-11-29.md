@@ -100,3 +100,28 @@ No runtime adoption was performed. The prior controlled-adoption decision remain
 5. Continue SSH standards-level parser work only where the APNA contract or authorized capture supplies evidence.
 6. Revisit Revula only after a separately reviewed dual-gate MCP allowlist/proxy exists.
 
+
+
+### H. Split-set aggregate resource amplification — follow-up review
+
+Additional files reviewed:
+- `src/apnawin/services/apk_dex_set.py` — `2569f63bf2443b34aebf5d7a3e86a15dd555638d`
+- `src/apnawin/services/apk_manifest.py` — `0b3c6de2781031cfbecf9fab368917fd45689237`
+- `tests/test_apk_dex_set.py` — `19e59e696c7e329825d66ea3bb8e027883342e84`
+- `tests/test_apk_manifest.py` — `4b5f28b3ec5c0c6c51178dae5db583a9f443e5f3`
+
+Confirmed:
+- Each manifest limits reported components and permissions to 512 and manifest tool output to 4 MiB.
+- Each DEX invocation validates its own timeout (up to 30 seconds); its linkage scan has a 30-second per-APK shared deadline.
+- The split-set accepts up to 64 APKs and enforces aggregate compressed APK, DEX and native-library byte limits before invoking Android tooling.
+
+New hardening candidates:
+1. **No split-set wall-clock budget:** the 30-second manifest and DEX budgets are per APK/invocation, not aggregate across the complete split set. A 64-split input can multiply external-tool time substantially. A future fix should introduce a split-set deadline and pass the remaining budget into each external operation; merely checking the deadline between APKs is not sufficient to bound an individual APK's multiple tool calls.
+2. **No aggregate VPN-service cardinality cap:** the code unions VPN services across all manifests and passes the complete union to every APK's DEX inspector. Per-manifest component limits do not bound the union tightly enough for a 64-split set. The DEX inspector emits a service result row for each supplied service, so the fan-out can multiply report memory and parsing work. Add an explicit aggregate service cap before the DEX loop and a regression fixture with many split manifests.
+3. **Timeout validation belongs at the public split-set boundary:** downstream manifest/DEX functions reject invalid timeouts, but early validation would fail before inventory work and make the API contract explicit.
+
+These are code-derived resource-hardening findings, not observed crashes or proof of an exploitable denial of service. No runtime tests were executed in this review. Recommended regression tests: (a) reject aggregate service count above the chosen cap before any DEX inspection; (b) verify the remaining aggregate deadline is propagated to each manifest/DEX operation; (c) verify timeout exhaustion stops further split processing and is reported as incomplete/failure rather than success.
+
+### I. Manifest XML boundary
+
+The manifest parser caps UTF-8 input at 4 MiB, rejects DTD/entity declarations, validates package/component names, and limits permissions/components to 512 per APK. No direct XML parser bypass was established from the reviewed source. The new aggregate issue above arises only when individually bounded manifests are combined across many splits.
