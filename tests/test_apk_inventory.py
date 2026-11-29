@@ -16,6 +16,9 @@ def test_inventory_reports_only_safe_static_metadata(tmp_path):
         archive.writestr("AndroidManifest.xml", b"not decoded")
         archive.writestr("classes.dex", b"dex")
         archive.writestr("classes2.dex", b"dex")
+        archive.writestr("classes0.dex", b"ignored")
+        archive.writestr("classes1.dex", b"ignored")
+        archive.writestr("classes01.dex", b"ignored")
         archive.writestr("lib/arm64-v8a/libengine.so", b"native")
         archive.writestr("lib/armeabi-v7a/libengine.so", b"native")
         archive.writestr("META-INF/CERT.RSA", b"signature")
@@ -166,3 +169,13 @@ def test_inventory_ignores_non_allowlisted_native_library_names(tmp_path):
     assert result["native_libraries"] == [
         {"abi": "arm64-v8a", "library_name": "libvalid.so", "file_size_bytes": 2}
     ]
+
+
+def test_inventory_caps_number_of_dex_members(tmp_path, monkeypatch):
+    apk = tmp_path / "too-many-dex.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("classes.dex", b"one")
+        archive.writestr("classes2.dex", b"two")
+    monkeypatch.setattr(apk_inventory, "_MAX_DEX_MEMBERS", 1)
+    with pytest.raises(ValueError, match="too many DEX members"):
+        inspect_apk(apk)
