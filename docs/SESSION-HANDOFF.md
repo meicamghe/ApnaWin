@@ -577,3 +577,10 @@ Validation status: source and test files were re-fetched from the branch and key
 - Audited the engine package and profile enum. The only real process adapter identified is `XrayProcessRunner`; `MockTunnelEngine` is test-only. `OPENVPN`, `SOCKS`, and `SSH` enum values do not establish corresponding real adapters. SSH remains parser-only.
 - VLESS, VMess, Trojan and Shadowsocks should first be traced as possible Xray outbound/config variants through the missing APNA dispatch layer; no standalone ApnaWin adapters were identified in the current engine package.
 - Coverage matrix and implementation boundary are recorded in [parallel execution matrix](reverse-engineering/parallel-execution-matrix-2026-11-29.md). Do not claim a protocol is supported from enum values or compiled libraries alone.
+
+
+## Go pclntab parser resource hardening — 2026-11-29
+
+- Bounded the Go ELF parser's PT_LOAD segment count (128), symbol-table count (16), aggregate symbol entries (1,000,000), retained function symbols (250,000), and recovered function count (250,000).
+- Added regression cases for function-count, PT_LOAD, symbol-table and aggregate-symbol-entry limits.
+- These changes complement the earlier bounded 64 MiB CLI read. Tests remain unexecuted; no ELF was materialized or executed.
