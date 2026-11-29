@@ -909,3 +909,58 @@ def test_inspector_rejects_invalid_timeout_before_tool_lookup(tmp_path, monkeypa
     )
     with pytest.raises(ValueError, match="timeout is outside"):
         apk_dex.inspect_apk_dex(apk, timeout=timeout)
+
+
+def test_linkage_service_scan_timeout_returns_incomplete_partial_report(tmp_path, monkeypatch):
+    apk = tmp_path / "service-timeout.apk"
+    apk.write_bytes(b"placeholder")
+    services = [".TunnelService", ".OtherService"]
+    class_rows = (
+        "C d 1 1 20 com.example.TunnelService\\n"
+        "C d 1 1 20 com.example.OtherService\\n"
+    )
+
+    def fake_run(executable, args, timeout, limit, failure, timed_out, overflow):
+        if args[:2] == ["dex", "list"]:
+            return b"classes.dex\\n"
+        if args[:2] == ["dex", "packages"]:
+            return class_rows.encode()
+        if args[:2] == ["dex", "code"]:
+            raise RuntimeError("apkanalyzer timed out during DEX inspection")
+        return b"classes.dex 10\\n"
+
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
+    monkeypatch.setattr(apk_dex, "run_apkanalyzer", fake_run)
+    report = apk_dex.inspect_apk_dex(
+        apk, manifest_services=services, package_name="com.example"
+    )
+
+    assert report["linkage_scan_classes_inspected"] == 0
+    assert report["linkage_scan_truncated"] is True
+    assert len(report["manifest_service_classes"]) == 2
+    assert all(
+        item["native_method_inspection_completed"] is False
+        for item in report["manifest_service_classes"]
+    )
+
+
+def test_linkage_candidate_scan_timeout_returns_incomplete_partial_report(tmp_path, monkeypatch):
+    apk = tmp_path / "candidate-timeout.apk"
+    apk.write_bytes(b"placeholder")
+
+    def fake_run(executable, args, timeout, limit, failure, timed_out, overflow):
+        if args[:2] == ["dex", "list"]:
+            return b"classes.dex\\n"
+        if args[:2] == ["dex", "packages"]:
+            return b"C d 1 1 20 com.example.NativeBridge\\n"
+        if args[:2] == ["dex", "code"]:
+            raise RuntimeError("apkanalyzer timed out during DEX inspection")
+        return b"classes.dex 10\\n"
+
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
+    monkeypatch.setattr(apk_dex, "run_apkanalyzer", fake_run)
+    report = apk_dex.inspect_apk_dex(apk)
+
+    assert report["linkage_scan_classes_inspected"] == 0
+    assert report["linkage_scan_truncated"] is True
+    assert report["native_linkage_evidence"] == []
