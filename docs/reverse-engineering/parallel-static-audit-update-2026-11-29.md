@@ -125,3 +125,15 @@ These are code-derived resource-hardening findings, not observed crashes or proo
 ### I. Manifest XML boundary
 
 The manifest parser caps UTF-8 input at 4 MiB, rejects DTD/entity declarations, validates package/component names, and limits permissions/components to 512 per APK. No direct XML parser bypass was established from the reviewed source. The new aggregate issue above arises only when individually bounded manifests are combined across many splits.
+
+
+### J. Go pclntab CLI input-read correction
+
+A concrete resource-boundary issue was found in `tools/recover_go_pclntab.py`: the parser rejected inputs larger than 64 MiB, but the CLI used `Path.read_bytes()` before reaching that check, so the entire file was allocated first.
+
+Correction committed on the research branch:
+- Added `read_elf_file()`, which reads at most `_MAX_ELF_BYTES + 1` bytes and rejects the sentinel overflow.
+- Routed the CLI through the bounded reader before calling the existing in-memory parser.
+- Added boundary tests for exactly-at-limit acceptance and over-limit rejection, with a reduced test limit.
+
+Verification status: source and tests were written through GitHub; tests were **not executed** in this session. The in-memory `recover_go_pclntab(bytes, ...)` API retains its existing size validation. No ELF was materialized or executed.
