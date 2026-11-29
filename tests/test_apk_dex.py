@@ -862,6 +862,7 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
     )
     clock = {"now": 0.0}
     code_calls = []
+    code_timeouts = []
 
     def fake_monotonic():
         return clock["now"]
@@ -887,6 +888,7 @@ def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
     )
 
     assert len(code_calls) == 3
+    assert code_timeouts == [4.0, 1.0, 0.0] or code_timeouts == [4.0, 1.0, 0.0]
     assert report["linkage_scan_classes_inspected"] == 3
     assert report["linkage_scan_truncated"] is True
     assert sum(
