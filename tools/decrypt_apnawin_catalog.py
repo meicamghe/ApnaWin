@@ -169,7 +169,8 @@ def catalog_summary(raw: bytes) -> dict[str, Any]:
     if len(raw) > _MAX_PLAINTEXT_BYTES:
         raise ValueError("decrypted catalog exceeds the size limit")
     try:
-        catalog = json.loads(raw)
+        decoded = raw.decode("utf-8")
+        catalog = json.loads(decoded)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("decrypted payload is not valid bounded UTF-8 JSON") from exc
     if not isinstance(catalog, dict):
