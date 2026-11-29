@@ -78,3 +78,33 @@ These findings are based on selected source files, not a complete security audit
 - Security posture: useful defense-in-depth, not a trusted sandbox.
 - Adoption: approved only as an isolated supplementary research tool, subject to the controls above.
 - ApnaWin code changes: none in this assessment; no main-branch change, CI, Windows build, PR, or merge.
+
+## Additional integration audit — 2026-11-29
+
+### MCP exposure is broader than the desired research scope
+
+- `server.py:list_tools()` publishes every registered tool; the reviewed server has no configuration-based tool allowlist/denylist. `call_tool()` dispatches any registered tool name. Tool annotations are metadata, not an enforcement boundary.
+- `_register_all_tools()` imports Android device/Frida/repack tools, dynamic debuggers, network helpers, exploit-development tools, shellcode helpers, anti-analysis bypasses, malware triage and admin/infrastructure tools, in addition to the read-only tools we want.
+- The repository's sample VS Code MCP config starts `revula` with empty args and env. Connecting that stock configuration would expose far more capabilities than ApnaWin needs.
+- Therefore **do not connect the unmodified server to a general-purpose agent session yet**. A safe integration needs a reviewed fork/patch that filters both `list_tools` and `call_tool` to a strict allowlist, or an independently enforced MCP proxy. Hiding tools from discovery alone is insufficient because direct calls must also be rejected.
+- Minimum initial allowlist: `re_android_dex_analyze`, `re_android_apk_parse` only if bounded ZIP parsing is fixed/avoided, selected read-only static ELF tools, and `re_protocol_dissect`. Add `re_protocol_pcap` only for summary/protocol/conversation actions after argument bounds are fixed. Explicitly exclude device, Frida, repack, patch, shellcode, exploit, bypass, malware API and admin tools.
+
+### Default filesystem scope and install profile
+
+- `SecurityConfig.allowed_dirs` defaults to the entire resolved home directory plus `/tmp`; this is too broad for the ApnaWin evidence workflow. `REVULA_ALLOWED_DIRS` is parsed as a colon-separated list and can narrow it to a dedicated staging directory.
+- Recommended environment for a disposable workspace: `REVULA_ALLOWED_DIRS=/workspaces/ApnaWin/research/revula-stage`, `REVULA_MAX_MEMORY_MB=1024`, `REVULA_DEFAULT_TIMEOUT=60`, `REVULA_MAX_TIMEOUT=120`. Create the staging directory explicitly and copy only the intended sample into it. Do not include the repository root, home directory or `/tmp` in the allowlist.
+- Install only the core project via `python -m pip install .` from the pinned commit in a dedicated virtual environment. Do **not** install `requirements.txt` (it includes many optional/dynamic/exploit packages) or the `full` extra. Core dependencies still include MCP, Capstone, LIEF, pefile, pyelftools and yara-python; review the resolved lock before installing.
+- The checked-in sample MCP config (`.vscode/mcp.json`) uses `command: revula`, empty args and empty env; it is not a safe ApnaWin configuration as-is.
+
+### Additional correctness/resource findings
+
+- The DEX fallback reads each ZIP member with `zf.read`, has no per-member/aggregate uncompressed-byte budget in that path, and its ULEB128 prefix loop has no explicit maximum encoded-byte count or shift bound. It is unsuitable as a first parser for adversarial APKs without a wrapper/patch.
+- The Androguard path materializes DEX data and accumulates class/method/string collections; its output caps do not constitute a hard memory budget.
+- APK parsing's ZIP fallback reads every DEX member fully, and the handler subsequently reads the entire APK again to compute hashes. The advertised component selection is present in the schema but is not applied in the reviewed handler.
+- The DEX string regex caps pattern and candidate lengths but has no actual execution timeout; the code comment overstates the protection against catastrophic backtracking.
+- PCAP `max_packets` is passed to tshark without explicit positive upper-bound validation in the reviewed handler; stream indexes and display filters also need schema/runtime limits. `extract_files` writes to a newly created temp directory outside the configured allowlist and has no demonstrated disk quota/cleanup.
+- Revula's native ELF checker is a useful quick checksec-style summary, but it is not a substitute for ApnaWin's more defensive ELF structural parser and its malformed-input tests. Prefer ApnaWin's bounded parser for primary evidence; use Revula only as a secondary comparison after staging and hash verification.
+
+### Revised integration decision
+
+Revula source is useful, but the stock MCP server is **not yet safe to connect as-is** because the tool surface is broad and not enforceably filtered. Continue using it as a source of offline analysis capabilities and prepare a minimal allowlisted fork/proxy before any runtime connection. The current first-use sequence is therefore blocked before installation/connection; no tool has been installed or executed.
