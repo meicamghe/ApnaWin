@@ -71,7 +71,7 @@ def test_runner_sanitizes_nonzero_exit():
         )
 
 
-@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), "5"])
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 31, 10**1000, "5"])
 def test_runner_rejects_invalid_timeout_before_starting_process(timeout, monkeypatch):
     monkeypatch.setattr(
         subprocess,
