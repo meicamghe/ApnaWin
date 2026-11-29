@@ -1,0 +1,97 @@
+# Parallel reverse-engineering execution matrix — 2026-11-29
+
+## Scope and operating constraints
+
+This matrix consolidates the current evidence and defines work that can proceed from repository artifacts and already recovered analysis, without requiring Ubuntu or Codespaces. It is not a claim that external reverse-engineering tools have been run in this session.
+
+- Research branch: `research/parallel-re-audit-20261128`.
+- Keep `main` unchanged; do not merge or open a PR unless requested.
+- Do not run GitHub Actions or create a Windows build during reverse engineering.
+- Do not execute APK/native payloads or attempt live connections to third-party endpoints.
+- Never commit decrypted catalogs, credentials, raw server records, payload host/path values, or private keys.
+- Keep facts, bounded negative findings, hypotheses, and unknowns separate.
+
+## Current evidence matrix
+
+| Track | Directly established | Still unknown / next evidence |
+|---|---|---|
+| APK identity and split layout | Base APK package `com.apnatunnel.lite`, versionCode 51; primary DEX identity and SHA-256 recorded; manifest requires ABI and density splits. | Exact installed split set and class definitions supplied by each split. |
+| LIAPP / dynamic DEX | `com.liapp.x` application bootstrap, obfuscated string decoder, reflection-based DEX element patching helpers, and a native bootstrap library are statically identified. | Actual encrypted/downloaded payload bytes, derivation/decryption path, source split, and loaded class provenance. |
+| Android VPN/TUN | `VpnService.Builder.establish()`, TUN descriptor, Java tun2socks launcher, LocalSocket descriptor-send path, and pdnsd helper launch are traced in DEX. | Native-side descriptor receive semantics, exact socket/config values, and runtime lifecycle. |
+| Xray | Java worker writes `xray.json` and launches `libxray.so run -c`; primary-DEX templates show VLESS TCP REALITY/TLS, VLESS WS TLS, VLESS XHTTP TLS/non-TLS, VMess WS TLS/non-TLS, and Shadowsocks TCP. | Exact APK ZIP-member hash match for the analyzed standalone binary; actual runtime configuration mapping and TUN handoff. |
+| UDPQ | `LU10` launches `libudpqtwo.so client --config .../config.json`; config shape includes server/validate/confuse/rx/tx/retry/window/report and SOCKS5 listener. | Wire protocol, crypto/handshake, framing, meaning of config fields, and exact ABI-split provenance. REA static strings alone do not resolve these. |
+| Salamander | Worker cleanup/lifecycle references, process destruction, receiver/callback cleanup, and service references are visible. | Main worker behavior, protocol, binary-to-service linkage, and exact loaded payload. Do not infer from filename. |
+| Catalog crypto | Custom Base64 + XXTEA-shaped transform with delta `0x9E5729B1` recovered; bundled v580 and live v870 structural summaries recorded. | Full catalog consumer dispatch remains hidden behind missing `OpenVPNClient`; no raw credentials/payload values belong in Git. |
+| Trojan worker | Live catalog v870 has three `ocstrojanworker` records; bundled v580 has six. | Whether records activate Xray Trojan, a dedicated worker, TLS wrapper, or a custom injection sequence. Category name is not implementation proof. |
+| Shadowsocks | Six `ocsshadow` catalog records and six visible custom-tweak mappings to `ocsshadow/direct`; Xray templates separately include Shadowsocks TCP. | Whether catalog selection reaches Xray or a separate native/worker path; exact config conversion. |
+| VLESS / VMess | Direct primary-DEX Xray config-template evidence for listed modes; catalog has separate `ocsxray` and `ocsv2ray` categories. | Complete record-to-config mapping, defaults, unsupported-field behavior, and runtime acceptance. |
+| HTTP / SSL / payload families | UI custom-tweak editor explicitly maps Direct/HTTP/SSL/SSL Proxy to `ocsws` method values; live catalog has additional `ocsnormal`, `ocscf`, `ocszafar`, `ocslatin`, `ocsfb`, and `ocshttp` groups. | Consumer semantics for each family, payload composition, proxy/TLS layering, and exact runtime transport. |
+| SSH | Profile enum exists; parser handles identification, KEXINIT name-lists and one complete unencrypted pre-NEWKEYS packet. Codespaces reported 13 synthetic tests passing. | APNA SSH mode, real packet capture, supported KEX/cipher/MAC algorithms, host-key/authentication behavior, forwarding, and engine interoperability. |
+| OpenVPN | Tunnel manager references `startSsh` and other service methods; app has an OpenVPNClient type reference but no definition in primary DEX. | Whether OpenVPN is an actual selected mode in this build, payload implementation, config generation, and executable provenance. |
+| Other native libraries | Static audits identify pdnsd, BadVPN tun2socks, RootBeer JNI, LIAPP bootstrap and AndroidX DataStore counter roles. | Exact APK member/hash match for all supplied standalone native files and deeper call graph/runtime linkage. |
+
+## Parallel work lanes
+
+### Lane A — DEX and hidden payload provenance
+1. Build a complete class-definition inventory across every APK split and embedded DEX asset.
+2. Resolve every app-owned referenced-but-undefined class, prioritizing `OpenVPNClient`, `XRayDNSService`, `SocksDNSService`, `SalamanderService`, and `TunnelVpnService`.
+3. Trace the LIAPP payload path from bootstrap through file/network access, decryption, DEX loading, and class-definition origin.
+4. Preserve class descriptor, DEX member path, method/code-item offset, and hash provenance for every conclusion.
+
+### Lane B — Native executable provenance and ABI
+1. Match each analyzed ELF to an exact APK ZIP member by SHA-256; filename similarity is insufficient.
+2. For Go binaries, recover pclntab/build metadata, function ranges, imports, and bounded call relationships.
+3. For UDPQ and Salamander, identify entry points and config parsing before assigning protocol labels.
+4. Keep ARM64, ARMv7, x86, and x86_64 artifacts separate; do not extrapolate across ABI splits.
+
+### Lane C — Protocol dispatch and catalog mapping
+1. Trace `LJK.onItemClick` into the missing `OpenVPNClient.P/X` implementation.
+2. Build a category-to-worker-to-config-to-executable graph for `ocsxray`, `ocsv2ray`, `ocstrojanworker`, `ocsshadow`, `ocsudp`, and payload families.
+3. Trace the exact field transformations; do not infer protocol from catalog category or `method` labels.
+4. Use redacted structural fixtures only; never add live credentials, hosts, or payload values to tests.
+
+### Lane D — SSH
+1. Keep the current parser explicitly pre-NEWKEYS and metadata-only.
+2. Recover the exact SSH path from the missing dispatch implementation and APK assets/splits.
+3. Obtain authorized, redacted real packet evidence before implementing algorithm selection.
+4. Use a maintained SSH implementation for the transport baseline only after the APNA mode/config contract is known; preserve strict host-key validation and fail-closed negotiation.
+5. Expand tests only for evidenced protocol requirements; synthetic tests are not interoperability proof.
+
+### Lane E — Reproducible repository tooling
+1. Review the existing bounded DEX/ELF parsers for parser edge cases and ensure every limit is tested.
+2. Keep catalog decryption summary-only by default and add no secret-bearing fixtures.
+3. Record exact tool/version/hash/provenance for future REA/JADX/Ghidra runs.
+4. Distinguish tests that were executed from tests merely authored; do not start CI as a substitute for local evidence.
+
+## Execution order and dependency graph
+
+The highest-leverage dependency is the missing payload/dispatch layer. Lanes A and B feed Lane C; Lane C determines which protocol work is real and which is only a catalog label. SSH can progress independently at the parser/evidence level but cannot be declared compatible until the missing dispatch path and authorized packet evidence are recovered.
+
+Priority:
+1. Recover split and embedded DEX class definitions and payload provenance.
+2. Resolve `OpenVPNClient` dispatch and map every catalog category to a worker.
+3. Hash-match native binaries to exact APK members, then analyze UDPQ and Salamander.
+4. Complete Xray/VMess/VLESS/Shadowsocks config mapping and Trojan worker classification.
+5. Continue SSH standards baseline without claiming APNA compatibility.
+6. Update acceptance criteria and product integration only after protocol behavior is evidenced.
+
+## Verification ledger
+
+- REA Codespaces APK inspection: **not performed**; the JADX provider JAR was not configured.
+- REA Go inspection of `libudpqtwo.so` and `libsalamander.so`: summary/static-string extraction performed by the user; results and limitations recorded in `rea-codespaces-results-2026-11-29.md`.
+- SSH parser: user-reported `13 passed` for `tests/test_ssh_protocol.py`; synthetic parser tests only.
+- Full repository test suite: not run in this work pass.
+- Windows build / GitHub Actions: intentionally not run.
+- Ubuntu / Codespaces: not required for the repository/documentation work in this pass.
+- Main branch: unchanged; no merge or PR.
+
+## Exit criteria for reverse-engineering phase
+
+Reverse engineering is not complete until:
+- all required APK splits and embedded DEX payloads have recorded hashes and class provenance;
+- all connection modes in the UI/catalog are mapped to exact worker, config schema, executable/library, and protocol;
+- each protocol's handshake, authentication, transport wrapping, and local forwarding behavior is supported by code-level evidence;
+- unknowns and unsupported modes are explicitly listed;
+- no endpoint, credential, SNI, path, port, cipher, or security behavior is guessed.
+
+A successful process launch, catalog record, compiled library symbol, or passing synthetic parser test alone is not an end-to-end protocol acceptance result.
