@@ -322,3 +322,13 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - SSH still requires authorized real packet-level KEXINIT evidence, recovery of APNA's exact SSH mode, and a verified engine contract. No downgrade or verification bypass.
 - REA 6.10.1 was installed in the user's Codespaces workspace (not in this ChatGPT runtime). The user was asked to run `rea doctor --json`, `rea capabilities --json`, and command-specific help checks; those outputs are still pending. No REA result is claimed for the APK yet.
 - No Windows build, CI run, or merge to `main`.
+
+
+### Parallel execution matrix — 2026-11-29
+
+- Added [parallel reverse-engineering execution matrix](reverse-engineering/parallel-execution-matrix-2026-11-29.md), consolidating confirmed evidence, bounded negative findings, unknowns, dependencies, and exit criteria across APK/DEX, LIAPP, TUN, Xray, UDPQ, Salamander, catalog dispatch, Trojan, Shadowsocks, VLESS/VMess, HTTP/SSL payload families, SSH, OpenVPN, and native libraries.
+- The matrix explicitly distinguishes catalog categories from runtime protocol proof and static native strings from function behavior.
+- Current highest-leverage dependency is recovery of the missing payload/dispatch layer, especially `OpenVPNClient` and service classes absent from the primary DEX. DEX/payload provenance and native ABI/hash matching proceed in parallel; protocol mapping follows those results.
+- Environment-free work completed using existing repository evidence and GitHub file operations. No Ubuntu or Codespaces session was used for this pass.
+- Verification ledger: REA APK inspection remains blocked pending verified JADX provider JAR configuration; REA UDPQ/Salamander summary results are recorded but do not prove their wire protocols; SSH parser has 13 user-reported synthetic tests passing; full suite not run.
+- No Windows build, GitHub Actions run, merge, PR, or main-branch change.
