@@ -916,18 +916,18 @@ def test_linkage_service_scan_timeout_returns_incomplete_partial_report(tmp_path
     apk.write_bytes(b"placeholder")
     services = [".TunnelService", ".OtherService"]
     class_rows = (
-        "C d 1 1 20 com.example.TunnelService\\n"
-        "C d 1 1 20 com.example.OtherService\\n"
+        "C d 1 1 20 com.example.TunnelService\n"
+        "C d 1 1 20 com.example.OtherService\n"
     )
 
     def fake_run(executable, args, timeout, limit, failure, timed_out, overflow):
         if args[:2] == ["dex", "list"]:
-            return b"classes.dex\\n"
+            return b"classes.dex\n"
         if args[:2] == ["dex", "packages"]:
             return class_rows.encode()
         if args[:2] == ["dex", "code"]:
             raise RuntimeError("apkanalyzer timed out during DEX inspection")
-        return b"classes.dex 10\\n"
+        return b"classes.dex 10\n"
 
     monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
     monkeypatch.setattr(apk_dex, "run_apkanalyzer", fake_run)
@@ -950,12 +950,12 @@ def test_linkage_candidate_scan_timeout_returns_incomplete_partial_report(tmp_pa
 
     def fake_run(executable, args, timeout, limit, failure, timed_out, overflow):
         if args[:2] == ["dex", "list"]:
-            return b"classes.dex\\n"
+            return b"classes.dex\n"
         if args[:2] == ["dex", "packages"]:
-            return b"C d 1 1 20 com.example.NativeBridge\\n"
+            return b"C d 1 1 20 com.example.NativeBridge\n"
         if args[:2] == ["dex", "code"]:
             raise RuntimeError("apkanalyzer timed out during DEX inspection")
-        return b"classes.dex 10\\n"
+        return b"classes.dex 10\n"
 
     monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
     monkeypatch.setattr(apk_dex, "run_apkanalyzer", fake_run)
