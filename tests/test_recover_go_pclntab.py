@@ -180,6 +180,22 @@ def test_rejects_oversized_elf_function_symbol_name(monkeypatch):
         recover_go_pclntab(bytes(data), 0x1000)
 
 
+
+
+def test_rejects_retained_function_symbols_across_multiple_symbol_tables(monkeypatch):
+    data = bytearray(_fixture_with_zero_text_start())
+    # Add a second DYNSYM section that references the same bounded symbol table.
+    # The retained-function cap must apply globally, not once per table.
+    struct.pack_into("<H", data, 60, 6)  # e_shnum
+    struct.pack_into(
+        "<IIQQQQIIQQ", data, 0x1600 + 320,
+        17, 11, 2, 0, 0x1780, 48, 4, 1, 8, 24,
+    )
+    monkeypatch.setattr(pclntab, "_MAX_FUNCTION_SYMBOLS", 1)
+    with pytest.raises(ValueError, match="function symbols exceed"):
+        recover_go_pclntab(bytes(data), 0x1000)
+
+
 def test_rejects_too_many_retained_elf_function_symbols(monkeypatch):
     monkeypatch.setattr(pclntab, "_MAX_FUNCTION_SYMBOLS", 0)
     with pytest.raises(ValueError, match="function symbols exceed"):
