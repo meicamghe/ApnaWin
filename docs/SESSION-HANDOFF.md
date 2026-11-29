@@ -433,3 +433,10 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - This is only the checked-in artifact set; it does not establish the full store delivery matrix or device-installed split set.
 - Standalone native artifacts include libputils.so (3,193,912 bytes), which remains unclassified.
 - GitHub tree SHA values are Git blob SHA-1 identifiers, not SHA-256. They cannot be compared directly with standalone binary SHA-256 values and do not prove an APK-member hash match.
+
+
+### APK tooling argument validation — 2026-11-29
+
+- Added finite-positive timeout validation to DEX inspection, manifest inspection, and the shared apkanalyzer subprocess runner. Rejects booleans, strings, NaN, infinity, zero, and negative values before tool lookup or process creation.
+- Shared runner now requires a positive integer output limit.
+- Added parameterized tests; not executed in this environment.
