@@ -44,6 +44,8 @@ def parse_identification_line(line: bytes) -> SSHIdentification:
     """Parse one SSH identification line without accepting truncation or controls."""
     if not isinstance(line, bytes):
         raise TypeError("SSH identification line must be bytes")
+    if len(line) > _MAX_IDENTIFICATION_LINE:
+        raise ValueError("SSH identification line is empty or exceeds 255 bytes")
     raw = line[:-2] if line.endswith(b"\r\n") else line[:-1] if line.endswith(b"\n") else line
     if not raw or len(raw) > _MAX_IDENTIFICATION_LINE:
         raise ValueError("SSH identification line is empty or exceeds 255 bytes")
