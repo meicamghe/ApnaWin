@@ -304,7 +304,17 @@ def test_split_set_rejects_inventory_and_apkanalyzer_dex_disagreement(tmp_path, 
 
 
 
-def test_split_set_enforces_aggregate_native_size_before_elf_inspection(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("limit_name", "apk_size", "dex_size", "native_size", "message"),
+    [
+        ("_MAX_TOTAL_SPLIT_APK_BYTES", 10, 1, 1, "aggregate APK size limit"),
+        ("_MAX_TOTAL_SPLIT_DEX_BYTES", 10, 8, 1, "aggregate DEX size limit"),
+        ("_MAX_TOTAL_SPLIT_NATIVE_BYTES", 10, 1, 8, "aggregate native library size limit"),
+    ],
+)
+def test_split_set_enforces_aggregate_resource_limits_before_elf_inspection(
+    tmp_path, monkeypatch, limit_name, apk_size, dex_size, native_size, message
+):
     base = tmp_path / "base.apk"
     split = tmp_path / "split_feature.apk"
     base.write_bytes(b"placeholder")
@@ -323,22 +333,22 @@ def test_split_set_enforces_aggregate_native_size_before_elf_inspection(tmp_path
         "inspect_apk_inventory",
         lambda path: {
             "sha256": "f" * 64,
-            "file_size_bytes": 10,
+            "file_size_bytes": apk_size,
             "dex_members": [
-                {"apk_member": "classes.dex", "file_size_bytes": 1, "sha256": "d" * 64}
+                {"apk_member": "classes.dex", "file_size_bytes": dex_size, "sha256": "d" * 64}
             ],
             "native_libraries": [
-                {"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": 8}
+                {"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": native_size}
             ],
         },
     )
-    monkeypatch.setattr(apk_dex_set, "_MAX_TOTAL_SPLIT_NATIVE_BYTES", 15)
+    monkeypatch.setattr(apk_dex_set, limit_name, 15)
     monkeypatch.setattr(
         apk_dex_set,
         "inspect_apk_native_libraries",
         lambda *args, **kwargs: pytest.fail("native inspection must not start before aggregate preflight"),
     )
-    with pytest.raises(ValueError, match="aggregate native library size limit"):
+    with pytest.raises(ValueError, match=message):
         apk_dex_set.inspect_apk_dex_set([base, split])
 
 
