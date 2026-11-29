@@ -18,7 +18,7 @@ Inspected MCP entrypoint SHA: `ce6af0de562b3a8b98d9ddf969ee771eabc400af`
 2. **Android decompilation and Smali** — `re_android_decompile` and Smali tools can be useful after JADX is installed. Use read-only analysis first; do not invoke repack, patch, assemble, or device tools on the production APK.
 3. **ELF/ARM64** — the broader static analysis tools (Capstone, LIEF, pyelftools, symbols/disassembly and platform helpers) are relevant to `libudpqtwo.so`, `libsalamander.so`, `libputils.so`, and the Xray artifact, provided the exact input bytes and SHA-256 provenance are recorded.
 4. **PCAP/protocol** — `re_protocol_pcap` and `re_protocol_dissect` may help inspect authorized captures and compare packet structures. Heuristic dissection is candidate evidence only; it does not establish a protocol or endpoint by itself.
-5. **MCP stdio** — `src/revula/server.py` exposes a stdio MCP server and registers Android, static, native, protocol, and other tool groups. This is compatible in concept with a separate local/Codespaces MCP process; no live client connection was tested.
+5. **MCP stdio** — `src/revula/server.py` exposes a stdio MCP server and registers Android, static, native, protocol, and other tool groups. This is compatible in concept with a separate local MCP process; no live client connection was tested.
 
 ## Security and correctness findings from source review
 
@@ -54,14 +54,14 @@ These findings are based on selected source files, not a complete security audit
 - Start with read-only operations only: APK/DEX metadata, decompilation, ELF metadata/disassembly, strings/symbols, and PCAP summary/dissection.
 - Do not invoke device control, Frida injection, repacking, Smali patching/assembly, exploit helpers, shellcode execution, or protocol fuzzing against a live endpoint as part of this phase.
 - Configure a dedicated working directory and narrow allowlist containing only copied analysis inputs and outputs. Never allow the home directory wholesale when a smaller project evidence directory suffices.
-- Run in a disposable unprivileged Codespaces/dev-container workspace with no secrets mounted and no production credentials. Treat RLIMITs/timeouts as defense-in-depth, not isolation.
+- If a local isolated Linux execution environment is explicitly made available, use a disposable unprivileged workspace with no secrets mounted and no production credentials. Codespaces is not part of the active workflow. Treat RLIMITs/timeouts as defense-in-depth, not isolation.
 - Before analyzing an input, record its SHA-256, byte size, source/member path and ABI. Keep raw credentials and decrypted catalog payloads out of reports and commits.
 - Compare Revula results against REA/JADX and existing ApnaWin analyzers. A disagreement becomes a review item; do not automatically prefer Revula.
 - Any source-code reuse, vendoring, bundling, or distribution requires GPL-3.0-or-later compatibility review first.
 
 ## Recommended first-use sequence
 
-1. In a disposable Codespaces workspace, clone Revula and check out the exact reviewed commit `6c7ceb9267dd2a75da1865cc21c70b273679b30e`; install into its own virtual environment with `pip install .` (do not install the `full` extra initially). Resolve and pin the dependency set before using it on project evidence. Do not add Revula to ApnaWin's `pyproject.toml` or Windows bundle.
+1. If a suitable local isolated Linux environment becomes available and runtime use is still justified, clone Revula and check out the exact reviewed commit `6c7ceb9267dd2a75da1865cc21c70b273679b30e`; install into its own virtual environment with `pip install .` (do not install the `full` extra initially). Resolve and pin the dependency set before using it on project evidence. Do not use Codespaces, and do not add Revula to ApnaWin's `pyproject.toml` or Windows bundle.
 2. Configure the MCP client to launch `revula` over stdio with a restricted allowlist pointing only to an analysis staging directory. Keep environment variables/secrets out of the MCP process.
 3. Verify tool inventory and versions; run the upstream unit/security tests in that disposable environment. This assessment has not executed those tests.
 4. Run read-only DEX analysis on a copy of `base.apk` and compare class/string counts and selected evidence against REA/JADX. Use a time/resource-limited process and record the exact analyzer/provider.
@@ -108,3 +108,8 @@ These findings are based on selected source files, not a complete security audit
 ### Revised integration decision
 
 Revula source is useful, but the stock MCP server is **not yet safe to connect as-is** because the tool surface is broad and not enforceably filtered. Continue using it as a source of offline analysis capabilities and prepare a minimal allowlisted fork/proxy before any runtime connection. The current first-use sequence is therefore blocked before installation/connection; no tool has been installed or executed.
+
+
+## Workflow decision update — 2026-11-29
+
+The user has explicitly discontinued Codespaces for this project. All references above to a future Codespaces installation/execution are superseded: do not request or use Codespaces. The existing Codespaces installation and reported results remain historical evidence only. Continue source review through repository access; defer execution-dependent REA/Revula work until a suitable local environment or supplied artifacts are available.
