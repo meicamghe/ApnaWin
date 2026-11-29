@@ -115,7 +115,7 @@ class _ElfImage:
                                         len(symbol_strings),
                                         st_name + _MAX_SYMBOL_NAME_BYTES + 1,
                                     )
-                                    symbol_end = symbol_strings.find(b"\\0", st_name, search_end)
+                                    symbol_end = symbol_strings.find(b"\0", st_name, search_end)
                                     if symbol_end < 0:
                                         raise ValueError(
                                             "ELF function symbol name exceeds the analysis limit or is not NUL-terminated"
