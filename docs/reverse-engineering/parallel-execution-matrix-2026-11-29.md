@@ -136,3 +136,10 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - `catalog_summary` now emits only a numeric version label and allowlisted catalog category/method labels. Unknown, malformed, non-string, or arbitrary labels collapse to `unknown`; they are not echoed into the structural summary.
 - Added regression tests for host-like labels, credential-like labels, and non-string JSON values. Tests are authored but not executed in this environment.
 - This is output redaction hardening only; it does not change the recovered decryption transform or interpret any payload as a live protocol.
+
+
+## Remaining native artifact coverage — 2026-11-29
+
+- The branch tree also contains `APNA-APKs/libputils.so` (3,193,912 bytes; Git blob SHA-1 `d4e127eeb924b0b84bb70e0bae7d953f54ac3a61`). It was not among the five small/medium ELFs in the existing native static-audit report and remains unclassified here. Do not infer its role from the `PUtils` Java type reference.
+- `libudpqtwo.so` and `libsalamander.so` are present in the repository tree and have user-supplied REA static summaries, but the exact APK-member SHA-256 match and function-level call analysis remain open.
+- The binary file contents are not available through the current GitHub text fetch route. The repository tree supplies only file size and Git blob SHA-1, which are provenance hints and not a substitute for SHA-256.
