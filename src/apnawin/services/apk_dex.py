@@ -24,6 +24,7 @@ _MAX_LINKAGE_CLASSES = 64
 _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS = 4.0
 _MAX_LINKAGE_SCAN_TOTAL_TIMEOUT_SECONDS = 30.0
 _MAX_LINKAGE_EVIDENCE_ROWS = 256
+_DEX_TIMEOUT_ERROR = "apkanalyzer timed out during DEX inspection"
 _DEX_NAME = re.compile(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex\Z")
 _CLASS_NAME = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\Z")
 _PACKAGE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*\Z")
@@ -42,7 +43,7 @@ def _run(executable: str, args: list[str], timeout: float) -> str:
         timeout,
         _MAX_OUTPUT_BYTES,
         "apkanalyzer failed during DEX inspection",
-        "apkanalyzer timed out during DEX inspection",
+        _DEX_TIMEOUT_ERROR,
         "apkanalyzer DEX output exceeds the allowed size",
     )
     try:
@@ -590,6 +591,8 @@ def inspect_apk_dex(
     service_matches = []
     native_method_counts: dict[str, int] = {}
     linkage_by_class: dict[str, dict[str, Any]] = {}
+    linkage_scan_truncated = False
+    linkage_scan_stopped = False
     # One shared wall-clock budget covers manifest-service and heuristic class
     # scans. A per-class timeout alone could multiply into minutes of subprocess
     # work for APKs declaring many VPN services.
@@ -600,16 +603,26 @@ def inspect_apk_dex(
         native_count = None
         inspection_completed = False
         if evidence is not None and resolved_name is not None:
-            if resolved_name not in native_method_counts:
+            if resolved_name not in native_method_counts and not linkage_scan_stopped:
                 remaining = linkage_scan_deadline - time.monotonic()
-                if remaining > 0:
-                    code_output = _run(
-                        resolved,
-                        ["dex", "code", "--class", resolved_name, apk],
-                        min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
-                    )
-                    native_method_counts[resolved_name] = _parse_native_method_count(code_output)
-                    linkage_by_class[resolved_name] = _parse_dex_linkage_evidence(code_output)
+                if remaining <= 0:
+                    linkage_scan_stopped = True
+                    linkage_scan_truncated = True
+                else:
+                    try:
+                        code_output = _run(
+                            resolved,
+                            ["dex", "code", "--class", resolved_name, apk],
+                            min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
+                        )
+                    except RuntimeError as exc:
+                        if str(exc) != _DEX_TIMEOUT_ERROR:
+                            raise
+                        linkage_scan_stopped = True
+                        linkage_scan_truncated = True
+                    else:
+                        native_method_counts[resolved_name] = _parse_native_method_count(code_output)
+                        linkage_by_class[resolved_name] = _parse_dex_linkage_evidence(code_output)
             if resolved_name in native_method_counts:
                 native_count = native_method_counts[resolved_name]
                 inspection_completed = True
@@ -626,21 +639,33 @@ def inspect_apk_dex(
     # Scan a bounded set of network/service candidate classes for process-launch,
     # native-loader and secondary-DEX-loader callsites. This is static evidence,
     # not proof that any callsite executes at runtime.
-    scan_targets, linkage_scan_truncated = _select_linkage_scan_targets(
+    scan_targets, target_scan_truncated = _select_linkage_scan_targets(
         candidates, service_matches
     )
+    linkage_scan_truncated = linkage_scan_truncated or target_scan_truncated
     for class_name in scan_targets:
         if class_name in linkage_by_class:
             continue
-        remaining = linkage_scan_deadline - time.monotonic()
-        if remaining <= 0:
+        if linkage_scan_stopped:
             linkage_scan_truncated = True
             break
-        code_output = _run(
-            resolved,
-            ["dex", "code", "--class", class_name, apk],
-            min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
-        )
+        remaining = linkage_scan_deadline - time.monotonic()
+        if remaining <= 0:
+            linkage_scan_stopped = True
+            linkage_scan_truncated = True
+            break
+        try:
+            code_output = _run(
+                resolved,
+                ["dex", "code", "--class", class_name, apk],
+                min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
+            )
+        except RuntimeError as exc:
+            if str(exc) != _DEX_TIMEOUT_ERROR:
+                raise
+            linkage_scan_stopped = True
+            linkage_scan_truncated = True
+            break
         linkage_by_class[class_name] = _parse_dex_linkage_evidence(code_output)
     if any(name not in linkage_by_class for name in scan_targets):
         linkage_scan_truncated = True
