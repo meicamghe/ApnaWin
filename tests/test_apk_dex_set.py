@@ -422,3 +422,49 @@ def test_split_set_rejects_invalid_member_size_metadata(
     monkeypatch.setattr(apk_dex_set, "inspect_apk_inventory", lambda path: inventory)
     with pytest.raises(ValueError, match=expected_error):
         apk_dex_set.inspect_apk_dex_set([base])
+
+
+def test_split_set_rejects_aggregate_vpn_service_count_before_native_or_dex_inspection(
+    tmp_path, monkeypatch
+):
+    base = tmp_path / "base.apk"
+    split = tmp_path / "split_feature.apk"
+    base.write_bytes(b"x")
+    split.write_bytes(b"y")
+    manifests = {
+        "base.apk": _manifest([f".vpn.Service{index}" for index in range(300)]),
+        "split_feature.apk": _manifest([f".vpn.Service{index}" for index in range(300, 600)]),
+    }
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_manifest",
+        lambda path, **kwargs: manifests[Path(path).name],
+    )
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_inventory",
+        lambda path: {
+            "sha256": "a" * 64, "file_size_bytes": 1,
+            "dex_members": [], "native_libraries": [],
+        },
+    )
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_native_libraries",
+        lambda *args, **kwargs: pytest.fail("native inspection must not start"),
+    )
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_dex",
+        lambda *args, **kwargs: pytest.fail("DEX inspection must not start"),
+    )
+    with pytest.raises(ValueError, match="too many VPN services"):
+        apk_dex_set.inspect_apk_dex_set([base, split])
+
+
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, 31, float("nan"), float("inf"), "30"])
+def test_split_set_rejects_invalid_timeout_before_inventory(tmp_path, monkeypatch, timeout):
+    base = tmp_path / "base.apk"
+    base.write_bytes(b"x")
+    monkeypatch.setattr(
+        apk_dex_set, "inspect_apk_inventory",
+        lambda *args, **kwargs: pytest.fail("inventory must not start"),
+    )
+    with pytest.raises(ValueError, match="timeout is outside"):
+        apk_dex_set.inspect_apk_dex_set([base], timeout=timeout)
