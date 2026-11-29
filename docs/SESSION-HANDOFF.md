@@ -615,3 +615,12 @@ Validation status: source and test files were re-fetched from the branch and key
 - DEX inspection rejects unrepresentable aggregate deadline integers before tool lookup.
 - The APNA updater catalog summary parser now rejects duplicate JSON keys and non-standard constants, and enforces a 64-level JSON nesting limit before decoding.
 - Regression tests were added for the catalog parser and unrepresentable DEX deadline. None of the newly authored tests have been executed in this session.
+
+
+## Follow-up correctness review — 2026-11-29
+
+- Fixed the Go pclntab zero-textStart fallback to search ELF symbol strings for a real NUL byte; the previous escaped literal searched for the characters `\\` and `0`, which could not delimit normal ELF symbol names.
+- Added a direct regression assertion that the fixture's `main.main` symbol is recovered before its address is used as the pclntab text anchor.
+- Moved DEX aggregate-deadline validation before `apkanalyzer` lookup, matching the existing test contract and avoiding unnecessary tool discovery for invalid input.
+- Re-fetched and statically verified the updated source and test files. **No tests were executed**. No APK/ELF binaries, CI, Windows build, PR, merge, Codespaces, or `main` branch changes.
+- The 120-second split-set deadline remains scoped to manifest/DEX analyzer subprocesses; bounded APK inventory and native ELF parsing are not wall-clock-cancelled.
