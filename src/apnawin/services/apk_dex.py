@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ _MAX_CLASSES = 100_000
 _MAX_RELEVANT_CLASSES = 2_000
 _MAX_LINKAGE_CLASSES = 64
 _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS = 4.0
+_MAX_LINKAGE_SCAN_TOTAL_TIMEOUT_SECONDS = 30.0
 _MAX_LINKAGE_EVIDENCE_ROWS = 256
 _DEX_NAME = re.compile(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex\Z")
 _CLASS_NAME = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\Z")
@@ -581,6 +583,10 @@ def inspect_apk_dex(
     service_matches = []
     native_method_counts: dict[str, int] = {}
     linkage_by_class: dict[str, dict[str, Any]] = {}
+    # One shared wall-clock budget covers manifest-service and heuristic class
+    # scans. A per-class timeout alone could multiply into minutes of subprocess
+    # work for APKs declaring many VPN services.
+    linkage_scan_deadline = time.monotonic() + _MAX_LINKAGE_SCAN_TOTAL_TIMEOUT_SECONDS
     for service in manifest_services or []:
         resolved_name = _resolve_manifest_class(service, package_name)
         evidence = class_metadata.get(resolved_name) if resolved_name else None
@@ -588,15 +594,18 @@ def inspect_apk_dex(
         inspection_completed = False
         if evidence is not None and resolved_name is not None:
             if resolved_name not in native_method_counts:
-                code_output = _run(
-                    resolved,
-                    ["dex", "code", "--class", resolved_name, apk],
-                    timeout,
-                )
-                native_method_counts[resolved_name] = _parse_native_method_count(code_output)
-                linkage_by_class[resolved_name] = _parse_dex_linkage_evidence(code_output)
-            native_count = native_method_counts[resolved_name]
-            inspection_completed = True
+                remaining = linkage_scan_deadline - time.monotonic()
+                if remaining > 0:
+                    code_output = _run(
+                        resolved,
+                        ["dex", "code", "--class", resolved_name, apk],
+                        min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
+                    )
+                    native_method_counts[resolved_name] = _parse_native_method_count(code_output)
+                    linkage_by_class[resolved_name] = _parse_dex_linkage_evidence(code_output)
+            if resolved_name in native_method_counts:
+                native_count = native_method_counts[resolved_name]
+                inspection_completed = True
         service_matches.append({
             "manifest_name": service,
             "resolved_class_name": resolved_name,
@@ -616,12 +625,18 @@ def inspect_apk_dex(
     for class_name in scan_targets:
         if class_name in linkage_by_class:
             continue
+        remaining = linkage_scan_deadline - time.monotonic()
+        if remaining <= 0:
+            linkage_scan_truncated = True
+            break
         code_output = _run(
             resolved,
             ["dex", "code", "--class", class_name, apk],
-            min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS),
+            min(timeout, _MAX_LINKAGE_SCAN_TIMEOUT_SECONDS, remaining),
         )
         linkage_by_class[class_name] = _parse_dex_linkage_evidence(code_output)
+    if any(name not in linkage_by_class for name in scan_targets):
+        linkage_scan_truncated = True
     linkage_evidence = [
         {"class_name": name, **linkage_by_class[name]}
         for name in scan_targets
@@ -649,7 +664,7 @@ def inspect_apk_dex(
         "candidate_classes": candidates,
         "manifest_service_classes": service_matches,
         "native_linkage_evidence": linkage_evidence,
-        "linkage_scan_classes_inspected": len(scan_targets),
+        "linkage_scan_classes_inspected": len(linkage_by_class),
         "linkage_scan_truncated": linkage_scan_truncated,
         "source": "apkanalyzer",
         "raw_dex_output_included": False,
