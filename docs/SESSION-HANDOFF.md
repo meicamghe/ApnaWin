@@ -592,3 +592,11 @@ Validation status: source and test files were re-fetched from the branch and key
 - Remaining time is passed to each manifest operation and as an absolute deadline to DEX inspection; each DEX subprocess receives only the remaining time.
 - Deadline exhaustion fails closed instead of returning a successful-looking partial report.
 - Fake-clock tests cover propagation and stop behavior, but have not been run. The deadline covers Android analyzer subprocesses, not APK inventory or native ELF parsing.
+
+
+## Xray share-link implementation status correction — 2026-11-29
+
+- Corrected docs/xray-share-link-import.md: the current branch has a complete JSON Xray TUN config import and DPAPI store, but no VLESS/VMess/Trojan/Shadowsocks/Hysteria2 share-link URI parser or URI-to-outbound converter in the Python source tree.
+- Existing UI tests cover JSON config import/encryption and Connect gating, not share-link parsing.
+- The prior documentation's claim that share-link schemes were implemented was incorrect. Do not claim generic URI support or APNA protocol support until source code and tests exist.
+- APNA's missing OpenVPNClient dispatch/payload still blocks category-to-worker mapping. XHTTP appears in recovered APNA VLESS templates and must be represented explicitly if conversion is implemented.
