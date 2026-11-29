@@ -1,6 +1,7 @@
 """Run Android SDK APK Analyzer with bounded in-memory output capture."""
 from __future__ import annotations
 
+import math
 import subprocess
 import threading
 
@@ -15,8 +16,15 @@ def run_apkanalyzer(
     output_limit_message: str,
 ) -> bytes:
     """Capture stdout/stderr concurrently and terminate on timeout or output overflow."""
-    if max_output_bytes <= 0:
-        raise ValueError("output limit must be positive")
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a finite positive number")
+    if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or max_output_bytes <= 0:
+        raise ValueError("output limit must be a positive integer")
     try:
         process = subprocess.Popen(
             [executable, *args],
