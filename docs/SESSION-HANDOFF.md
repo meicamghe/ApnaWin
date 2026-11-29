@@ -370,3 +370,11 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 
 - Confirmed `APNA-APKs/libputils.so` exists in the research branch tree (3,193,912 bytes; Git blob SHA-1 `d4e127eeb924b0b84bb70e0bae7d953f54ac3a61`). It was not covered by the existing five-library static-audit pass. Its purpose remains unclassified; do not infer from the similarly named Java `PUtils` reference.
 - UDPQ and Salamander binaries are present in the tree and their user-supplied REA summary results are recorded, but APK-member SHA-256 matching and function-level analysis remain pending.
+
+
+### Aggregate APK split resource preflight — 2026-11-29
+
+- `src/apnawin/services/apk_dex_set.py` now inventories every split first, validates all reported sizes, and enforces aggregate caps before invoking native ELF inspection: 8 GiB total APK bytes, 4 GiB total DEX bytes, and 512 MiB total native-library bytes.
+- The previous per-APK ELF bound alone could multiply across up to 64 splits. The new preflight prevents native parsing from starting when the combined split set exceeds the aggregate budgets.
+- Added parameterized regression coverage for APK, DEX, and native aggregate limits, plus invalid DEX/native member-size metadata. Tests are authored but not executed here.
+- Python compatibility remains Python 3.10 or newer, matching the project's declared minimum.
