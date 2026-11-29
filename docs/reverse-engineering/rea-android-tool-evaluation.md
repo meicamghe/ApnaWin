@@ -116,3 +116,8 @@ The initial REA setup dry-run found no supported agent clients configured. This 
 - `rea inspect-go-binary --help`
 
 Until those results are reviewed, do not claim that REA has analyzed the APK or native binaries. Use the CLI's exact advertised syntax; do not guess provider names or argument shapes. The installed REA runtime is in the user's Codespaces, not this ChatGPT execution environment.
+
+
+## Workflow decision update — 2026-11-29
+
+The user has discontinued Codespaces for ApnaWin. The historical installation and capability observations above are retained as provenance only; do not ask the user to return to that workspace or treat it as an active execution target. REA/JADX execution is deferred until the user supplies local outputs/artifacts or a suitable non-Codespaces execution environment is available.
