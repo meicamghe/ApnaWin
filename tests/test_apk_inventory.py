@@ -1,3 +1,4 @@
+import hashlib
 import json
 import stat
 import zipfile
@@ -25,6 +26,19 @@ def test_inventory_reports_only_safe_static_metadata(tmp_path):
     assert result["format"] == "apnawin-apk-inventory-v1"
     assert result["manifest_present"] is True
     assert result["dex_file_count"] == 2
+    assert result["dex_members"] == [
+        {
+            "apk_member": "classes.dex",
+            "file_size_bytes": 3,
+            "sha256": hashlib.sha256(b"dex").hexdigest(),
+        },
+        {
+            "apk_member": "classes2.dex",
+            "file_size_bytes": 3,
+            "sha256": hashlib.sha256(b"dex").hexdigest(),
+        },
+    ]
+    assert result["format"] == "apnawin-apk-inventory-v2"
     assert result["native_abis"] == ["arm64-v8a", "armeabi-v7a"]
     assert result["native_libraries"] == [
         {"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": 6},
@@ -71,6 +85,7 @@ def test_inventory_uses_one_open_file_for_hash_and_zip(tmp_path, monkeypatch):
     result = inspect_apk(apk)
 
     assert result["dex_file_count"] == 1
+    assert result["dex_members"][0]["sha256"] == hashlib.sha256(b"dex").hexdigest()
     assert opened_paths == [apk]
 
 
