@@ -256,3 +256,12 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - No DEX string-ID contains `libudpqtwo`, `libsalamander`, or `libxray`; no base-APK DEX linkage to those library names is proven.
 - LIAPP asset/ZIP/ClassLoader callsite mapping and a validated disassembly of `com.liapp.k` remain active. The current lightweight decoder cannot support a precise decoder-algorithm claim.
 - The required ABI split and `libudpqtwo.so`/`libsalamander.so` are still not present as materialized Library files; native service mapping remains blocked. No CI, Windows build, SSH changes, or merge.
+### LIAPP string decoder and DEX patcher recovery — 2026-11-29
+
+- Reconstructed `com.liapp.k`'s first string decoder at code-item `0xaf39ac`: reverse UTF-16 traversal, initial key `0x7c`, `out[i] = input[i] XOR key`, then `key = (key XOR i) AND 0x3f`. Verified against multiple plaintext constants including `pathList`, `dexElements`, `makeDexElements`, `makePathElements`, and `dexElementsSuppressedExceptions`.
+- Confirmed ART-style DEX patching: `com.liapp.a`, `com.liapp.i`, and `com.liapp.n` reflect `pathList`/`dexElements`, call `makeDexElements` or `makePathElements`, merge suppressed exceptions and replace the element array.
+- Confirmed legacy Dalvik patching in `com.liapp.v`: `path`, `mDexs`, `mZips`, `mFiles`, `mPaths`, ZIP input, `DexFile.loadDex`, `.dex` output and reflected field updates.
+- `com.liapp.x` provides `getDeclaredField`/`getDeclaredMethod` and accessibility helpers, and orchestrates the `n`, `i`, `a`, and `v` patchers. Dynamic delivery of missing manifest services is now plausible but not proven until the actual payload/split is examined.
+- `com.liapp.l` performs custom X509 trust validation, SAN/DN processing and SHA-256/MD5-based pin-related checks; exact pin source/policy unresolved. LIAPP also inspects `adb_enabled`, runs `getprop`, reads process UID and checks native loader/runtime strings; do not overstate as confirmed root detection.
+- Full details and ciphertext/plaintext samples: `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
+- This was targeted static DEX decoding, not runtime execution or a fully validated general disassembler. The second stacktrace-based LIAPP string routine and actual dynamically loaded service payload remain unresolved. No CI, Windows build, SSH changes, or merge.
