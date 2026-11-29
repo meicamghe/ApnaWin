@@ -851,3 +851,45 @@ def test_linkage_candidate_filter_includes_udp_quic_and_loader_classes():
         "com.example.quic.Transport",
         "com.example.udp.NativeBridge",
     ]
+
+
+def test_linkage_class_scans_share_one_total_time_budget(tmp_path, monkeypatch):
+    apk = tmp_path / "many-services.apk"
+    apk.write_bytes(b"placeholder")
+    services = [f".TunnelService{i}" for i in range(6)]
+    class_rows = "".join(
+        f"C d 1 1 20 com.example.TunnelService{i}\n" for i in range(6)
+    )
+    clock = {"now": 0.0}
+    code_calls = []
+
+    def fake_monotonic():
+        return clock["now"]
+
+    def fake_run(executable, args, timeout, limit, failure, timed_out, overflow):
+        if args[:2] == ["dex", "list"]:
+            return b"classes.dex\n"
+        if args[:2] == ["dex", "packages"]:
+            return class_rows.encode()
+        if args[:2] == ["dex", "code"]:
+            code_calls.append(args[3])
+            clock["now"] += 2.0
+            return b".method public test()V\n.end method\n"
+        return b"classes.dex 10\n"
+
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: "/sdk/apkanalyzer")
+    monkeypatch.setattr(apk_dex, "run_apkanalyzer", fake_run)
+    monkeypatch.setattr(apk_dex.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(apk_dex, "_MAX_LINKAGE_SCAN_TOTAL_TIMEOUT_SECONDS", 5.0)
+
+    report = apk_dex.inspect_apk_dex(
+        apk, manifest_services=services, package_name="com.example"
+    )
+
+    assert len(code_calls) == 3
+    assert report["linkage_scan_classes_inspected"] == 3
+    assert report["linkage_scan_truncated"] is True
+    assert sum(
+        item["native_method_inspection_completed"]
+        for item in report["manifest_service_classes"]
+    ) == 3
