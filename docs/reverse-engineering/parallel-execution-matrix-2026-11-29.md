@@ -214,3 +214,13 @@ The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is 
 - DEX, manifest, and the shared apkanalyzer subprocess runner now reject booleans, non-numeric values, NaN, infinities, zero, and negative timeouts before tool lookup/process creation.
 - The subprocess runner also requires a positive integer output-byte cap rather than accepting booleans or fractional values.
 - Added parameterized regression tests for invalid timeout and output-limit inputs across all three boundaries. Tests are authored but not executed.
+
+
+## Follow-up static review — 2026-11-29
+
+- Shared Android Analyzer output capture now applies one aggregate byte budget across stdout and stderr. A synthetic test covers the case where neither stream individually exceeds the cap but their combined output does.
+- DEX class-code timeout now produces an explicitly incomplete report with `linkage_scan_truncated=true`; remaining manifest service rows are retained and marked as not inspected. Non-timeout failures remain fatal.
+- Catalog summary parsing now enforces UTF-8 before JSON decoding, avoiding Python's implicit UTF-16/UTF-32 byte decoding under a UTF-8-only evidence contract.
+- Corrected an APK split metadata validation message to align with its regression expectation.
+- SSH identification parsing now excludes hyphens from the software-version token while allowing them in optional comments, consistent with RFC 4253 section 4.2.
+- All newly added tests are authored but unexecuted. No CI, local pytest/Ruff, APK binary inspection, REA binary analysis, Windows build, PR, merge, or main-branch modification was performed.
