@@ -530,3 +530,14 @@ Validation status: source and test files were re-fetched from the branch and key
 - Revised decision: continue source-level use and prepare a strict MCP allowlist patch/proxy before runtime connection. Minimum candidates are read-only DEX analysis, selected static ELF analysis and protocol dissection; explicitly exclude device, Frida, repack, patch, exploit, shellcode, bypass, malware API and admin tools.
 - Branch compare was rechecked after the Revula audit updates: `research/parallel-re-audit-20261128` is more than 200 commits ahead of `main` and 0 behind. The exact ahead count changes with each documentation commit; re-run compare before any merge planning. No merge/PR/CI/Windows build was performed.
 - No Revula installation, MCP connection or execution of APK/native artifacts has occurred; this environment exposes GitHub repository operations but no Codespaces terminal execution tool.
+
+
+## Parallel static audit update — 2026-11-29
+
+- Continued the APK/DEX/ELF/SSH/Revula work from GitHub repository sources only; Codespaces was not used and is no longer an active execution dependency.
+- Revalidated the bounded APK inventory, ELF member reader, DEX linkage scan and SSH parser boundaries. Exact source blob SHAs and limitations are recorded in [parallel static audit update](reverse-engineering/parallel-static-audit-update-2026-11-29.md).
+- `apk_tool.py` bounds analyzer output and direct-child runtime, but does not explicitly manage a process group/descendants. This is a hardening candidate requiring a child-process regression test, not a demonstrated current vulnerability.
+- ApnaWin's SSH support remains a synthetic, pre-NEWKEYS parser only; no live SSH interoperability claim.
+- The branch compare is currently 241 ahead / 0 behind `main`; merge base is `main`. `main` remains unchanged.
+- No tests were executed, no tools installed, no APK/native binary materialized or executed, and no CI/Windows build/PR/merge was run in this pass.
+- Next evidence bottleneck remains the missing DEX/payload dispatch layer and exact standalone-native-to-APK-member hash matching. Do not infer protocol behavior from catalog labels or native filenames.
