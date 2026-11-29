@@ -18,6 +18,7 @@ _MAX_LOAD_SEGMENTS = 128
 _MAX_SYMBOL_TABLES = 16
 _MAX_SYMBOL_ENTRIES = 1_000_000
 _MAX_FUNCTION_SYMBOLS = 250_000
+_MAX_SYMBOL_NAME_BYTES = 4096
 _GO_MAGIC = {0xFFFFFFF1, 0xFFFFFFF0, 0xFFFFFFFA, 0xFFFFFFFB}
 _PF_X = 1
 
@@ -96,6 +97,8 @@ class _ElfImage:
                             symbol_end = symbol_strings.find(b"\0", st_name)
                             if symbol_end < 0:
                                 raise ValueError("ELF function symbol name is not NUL-terminated")
+                            if symbol_end - st_name > _MAX_SYMBOL_NAME_BYTES:
+                                raise ValueError("ELF function symbol name exceeds the analysis limit")
                             try:
                                 symbol_name = symbol_strings[st_name:symbol_end].decode("utf-8")
                             except UnicodeDecodeError:
