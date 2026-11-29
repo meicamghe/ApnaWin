@@ -1003,3 +1003,11 @@ def test_dex_inspection_refuses_to_start_after_aggregate_deadline(tmp_path, monk
     )
     with pytest.raises(RuntimeError, match="timed out during DEX inspection"):
         apk_dex.inspect_apk_dex(apk, deadline=9.0)
+
+
+def test_dex_inspection_rejects_unrepresentable_aggregate_deadline(tmp_path, monkeypatch):
+    apk = tmp_path / "huge-deadline.apk"
+    apk.write_bytes(b"placeholder")
+    monkeypatch.setattr(apk_dex.shutil, "which", lambda _: pytest.fail("tool lookup must not run"))
+    with pytest.raises(ValueError, match="finite monotonic timestamp"):
+        apk_dex.inspect_apk_dex(apk, deadline=10**10000)
