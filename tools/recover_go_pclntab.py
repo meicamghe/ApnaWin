@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 _MAX_ELF_BYTES = 64 * 1024 * 1024
-_MAX_FUNCTIONS = 1_000_000
+_MAX_FUNCTIONS = 250_000
+_MAX_LOAD_SEGMENTS = 128
+_MAX_SYMBOL_TABLES = 16
+_MAX_SYMBOL_ENTRIES = 1_000_000
+_MAX_FUNCTION_SYMBOLS = 250_000
 _GO_MAGIC = {0xFFFFFFF1, 0xFFFFFFF0, 0xFFFFFFFA, 0xFFFFFFFB}
 _PF_X = 1
 
@@ -43,6 +47,8 @@ class _ElfImage:
             self.loads.append((p_vaddr, p_filesz, p_offset, flags))
         if not self.loads:
             raise ValueError("ELF has no file-backed PT_LOAD segment")
+        if len(self.loads) > _MAX_LOAD_SEGMENTS:
+            raise ValueError("ELF has too many file-backed PT_LOAD segments")
         self.text_sections: list[tuple[int, int]] = []
         self.function_symbols: list[tuple[str, int, int]] = []
         shoff, shentsize, shnum, shstrndx = header[6], header[11], header[12], header[13]
@@ -57,10 +63,15 @@ class _ElfImage:
                 if names_off <= len(data) and names_size <= len(data) - names_off:
                     names = data[names_off:names_off + names_size]
                     # Anchor zero-textStart Go PIE images to defined ELF function symbols.
+                    symbol_table_count = 0
+                    symbol_entry_count = 0
                     for symbol_section in section_headers:
                         if symbol_section[1] not in (2, 11):  # SHT_SYMTAB / SHT_DYNSYM
                             continue
                         sym_off, sym_size = symbol_section[4], symbol_section[5]
+                        symbol_table_count += 1
+                        if symbol_table_count > _MAX_SYMBOL_TABLES:
+                            raise ValueError("ELF has too many symbol tables")
                         sym_link, sym_entsize = symbol_section[6], symbol_section[9]
                         if sym_link >= len(section_headers) or sym_entsize < 24 or sym_size % sym_entsize:
                             raise ValueError("ELF symbol table metadata is invalid")
@@ -70,6 +81,9 @@ class _ElfImage:
                             raise ValueError("ELF symbol string table is outside the file")
                         if sym_off > len(data) or sym_size > len(data) - sym_off:
                             raise ValueError("ELF symbol table is outside the file")
+                        symbol_entry_count += sym_size // sym_entsize
+                        if symbol_entry_count > _MAX_SYMBOL_ENTRIES:
+                            raise ValueError("ELF symbol entries exceed the analysis limit")
                         symbol_strings = data[str_off:str_off + str_size]
                         for symbol_offset in range(sym_off, sym_off + sym_size, sym_entsize):
                             st_name, st_info, _other, st_shndx, st_value, st_size = struct.unpack_from(
@@ -87,6 +101,8 @@ class _ElfImage:
                             except UnicodeDecodeError:
                                 continue
                             self.function_symbols.append((symbol_name, st_value, st_size))
+                            if len(self.function_symbols) > _MAX_FUNCTION_SYMBOLS:
+                                raise ValueError("ELF function symbols exceed the analysis limit")
                     for section in section_headers:
                         name_off, _kind, flags, address, _offset, size = section[:6]
                         if not (flags & 0x4) or not size or name_off >= len(names):
