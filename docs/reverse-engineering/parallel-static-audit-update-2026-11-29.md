@@ -195,3 +195,12 @@ A source-tree audit found a documentation/source mismatch:
 - Symbol candidates are now collected under the 250,000 cap, sorted by string-table offset, and resolved while advancing the previous NUL boundary. This bounds aggregate string-table scanning instead of multiplying a 4 KiB search by every symbol.
 - Invalid UTF-8 symbol names are skipped; overlong or unterminated names fail closed. The existing 4 KiB per-name limit remains.
 - No dedicated runtime benchmark or test execution was performed; existing symbol-anchor fixtures plus the new size-limit regression test are intended to cover correctness.
+
+
+### Q. Follow-up correctness review — 2026-11-29
+
+- Corrected the Go ELF symbol-name terminator search: the zero-textStart symbol-anchor path now searches for an actual NUL byte rather than the two literal characters backslash and zero. This defect prevented valid ELF function names from being resolved in that fallback path.
+- Strengthened the zero-textStart fixture to assert that `main.main` is actually recovered from the ELF function-symbol table before the pclntab anchor is accepted.
+- Corrected DEX deadline validation order: malformed/unrepresentable aggregate deadlines are rejected before Android Analyzer executable lookup. The existing regression explicitly asserts that tool lookup is not attempted.
+- Static source verification confirms both corrections are present. **Tests remain unexecuted**; no ELF/APK binary was analyzed or executed in this pass.
+- The split-set deadline still intentionally covers manifest and DEX analyzer subprocess calls only; bounded ZIP inventory and native ELF parsing remain outside that wall-clock deadline. No claim of full-operation wall-clock cancellation is made.
