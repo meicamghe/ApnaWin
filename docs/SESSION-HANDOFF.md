@@ -401,3 +401,10 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - This closes a resource-accounting gap where malformed ELF files did not consume the aggregate read budget.
 - Added a regression fixture verifying a second malformed native member is skipped once the first read consumes the budget. The test is authored, not executed.
 - No APK/native binary execution, CI, Windows build, PR, merge, or \`main\` change.
+
+
+### SSH raw algorithm-name preservation — 2026-11-29
+
+- Added a synthetic regression that preserves an unknown SSH cipher name (\`strawberry\`) verbatim in the client-to-server list while keeping the server-to-client list separate.
+- This prevents accidental aliasing or normalization of unsupported names. It is not evidence of live peer behavior or SSH interoperability.
+- The test is authored but not executed; parser remains metadata-only and pre-NEWKEYS.
