@@ -41,6 +41,8 @@ def run_apkanalyzer(
 
     overflow = threading.Event()
     buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    output_lock = threading.Lock()
+    total_output_bytes = 0
 
     def drain(name: str, stream) -> None:
         buffer = buffers[name]
@@ -49,14 +51,21 @@ def run_apkanalyzer(
                 chunk = stream.read(64 * 1024)
                 if not chunk:
                     return
-                if len(buffer) + len(chunk) > max_output_bytes:
-                    overflow.set()
+                nonlocal total_output_bytes
+                with output_lock:
+                    if total_output_bytes + len(chunk) > max_output_bytes:
+                        overflow.set()
+                        exceeded = True
+                    else:
+                        buffer.extend(chunk)
+                        total_output_bytes += len(chunk)
+                        exceeded = False
+                if exceeded:
                     try:
                         process.kill()
                     except OSError:
                         pass
                     return
-                buffer.extend(chunk)
         finally:
             stream.close()
 
