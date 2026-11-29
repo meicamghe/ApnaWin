@@ -358,3 +358,9 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Added a deterministic mismatch test and updated the split test fixtures to provide matching DEX member lists. Static review confirms the new test and cross-check are present; pytest has not been run.
 - Rechecked the research branch Git tree: `APNA-APKs/split_config.arm64_v8a.apk` is present (22,193,156 bytes; Git blob SHA-1 `a0ebce9d509dd5e1371705e729037abff8a097ba`). `libsalamander.so` and `libudpqtwo.so` are also present in the repository tree (blob SHA-1s `b5110da8931109c8da5811d77f87b63cfec5e560` and `32d48b1e31571102603a1a5128d40e85ac7c77aa` respectively). These are Git blob SHA-1 values, not file SHA-256; binary member matching remains pending.
 - The GitHub text-file interface did not expose binary contents, so no ABI split scan or ELF hash comparison was performed. Do not infer class or library membership from filenames/tree presence.
+
+
+### Catalog summary output redaction — 2026-11-29
+
+- Hardened `tools/decrypt_apnawin_catalog.py` so the structural summary returns only numeric catalog version strings and allowlisted category/method labels. Arbitrary strings, host-like values, credential-like values, and non-string JSON values map to `unknown` (version maps to null).
+- Added regression tests covering arbitrary labels and malformed label types. Tests have not been executed here.
