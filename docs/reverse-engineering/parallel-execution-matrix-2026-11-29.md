@@ -189,3 +189,21 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - DEX inspection now shares one 30-second monotonic wall-clock budget across manifest-service class inspection and heuristic linkage scanning. Each individual class call remains capped at 4 seconds and the caller's timeout.
 - Classes not inspected after the deadline remain explicitly incomplete; the report marks linkage scanning truncated and reports the number actually inspected rather than the number merely selected.
 - Added a deterministic fake-clock regression test. It is authored, not executed.
+
+
+## APK and ABI artifact inventory from the current branch tree — 2026-11-29
+
+The current repository tree contains the following APK package files:
+
+- base.apk
+- split_config.arm64_v8a.apk
+- split_config.de.apk
+- split_config.en.apk
+- split_config.fa.apk
+- split_config.xxhdpi.apk
+
+No x86, x86_64, or armeabi-v7a ABI split is present in this checked-in tree. This describes only the artifacts currently committed to this branch; it does not prove the complete Play Store delivery matrix, the splits installed on a particular device, or whether other builds exist.
+
+Standalone native artifacts also present beside the APKs include libbxdtcxfzx.so, libdatastore_shared_counter.so, libpdnsd.so, libputils.so, libsalamander.so, libtoolChecker.so, libtun2socks.so, and libudpqtwo.so. GitHub's tree API supplies file sizes and Git blob SHA-1 values, not the files' SHA-256 digests. Do not compare Git blob IDs with standalone SHA-256 values or claim an exact APK-member match from filenames alone.
+
+The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is now explicitly tracked as a separate native-analysis item; the PUtils Java reference is not enough to assign its purpose.
