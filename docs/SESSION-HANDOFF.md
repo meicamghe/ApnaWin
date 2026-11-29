@@ -541,3 +541,10 @@ Validation status: source and test files were re-fetched from the branch and key
 - The branch compare is currently 241 ahead / 0 behind `main`; merge base is `main`. `main` remains unchanged.
 - No tests were executed, no tools installed, no APK/native binary materialized or executed, and no CI/Windows build/PR/merge was run in this pass.
 - Next evidence bottleneck remains the missing DEX/payload dispatch layer and exact standalone-native-to-APK-member hash matching. Do not infer protocol behavior from catalog labels or native filenames.
+
+
+## Split-set aggregate resource review — 2026-11-29
+
+- Follow-up review of `apk_dex_set.py`, `apk_manifest.py` and their tests identified two additional resource-hardening candidates: the split-set has no aggregate wall-clock deadline across up to 64 APKs, and its union of up to 512 VPN service components per manifest has no aggregate cardinality cap before that union is passed to every APK's DEX inspector.
+- These are code-derived amplification risks, not observed failures or demonstrated exploits. Recommended fixes/tests are documented in [parallel static audit update](reverse-engineering/parallel-static-audit-update-2026-11-29.md).
+- No source code was changed for these candidates in this pass because the behavior needs a carefully designed aggregate deadline and a regression test; no local execution environment is being used.
