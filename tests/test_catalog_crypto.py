@@ -92,3 +92,27 @@ def test_rejects_invalid_ciphertext_length(ciphertext):
 def test_rejects_invalid_base64():
     with pytest.raises(ValueError, match="Base64"):
         decrypt_catalog("not base64 !")
+
+
+
+def test_catalog_summary_does_not_echo_untrusted_labels_or_version():
+    plaintext = json.dumps(
+        {
+            "Version": "private-token.example",
+            "Payloads": [
+                {"category": "secret.example.com", "method": "hunter2"},
+                {"category": "ocsudp", "method": "udp"},
+            ],
+        }
+    ).encode()
+    summary = catalog_summary(plaintext)
+    encoded = json.dumps(summary)
+    assert summary["version"] is None
+    assert summary["payload_category_counts"] == {"ocsudp": 1, "unknown": 1}
+    assert summary["payload_category_method_counts"] == {
+        "ocsudp": {"udp": 1},
+        "unknown": {"unknown": 1},
+    }
+    assert "private-token" not in encoded
+    assert "secret.example.com" not in encoded
+    assert "hunter2" not in encoded
