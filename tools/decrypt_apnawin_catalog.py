@@ -140,7 +140,7 @@ def _write_private_output(path: Path, raw: bytes) -> None:
     )
     temporary_path = Path(temporary_name)
     try:
-        os.fchmod(fd, 0o600)
+        # mkstemp creates the temporary file with owner-only permissions.
         with os.fdopen(fd, "wb") as stream:
             stream.write(raw)
             stream.flush()
