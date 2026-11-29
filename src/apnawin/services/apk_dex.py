@@ -6,6 +6,7 @@ fields, bytecode, or raw tool output.
 """
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import time
@@ -540,7 +541,13 @@ def inspect_apk_dex(
     path = Path(apk_path)
     if not path.is_file():
         raise ValueError("APK path must refer to an existing regular file")
-    if timeout <= 0 or timeout > _MAX_TIMEOUT_SECONDS:
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+        or timeout > _MAX_TIMEOUT_SECONDS
+    ):
         raise ValueError("apkanalyzer timeout is outside the allowed range")
     resolved = shutil.which(executable)
     if resolved is None and Path(executable).is_file():
