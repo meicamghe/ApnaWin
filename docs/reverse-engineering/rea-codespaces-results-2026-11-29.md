@@ -52,3 +52,26 @@ As with UDPQ, these results are static candidates only. They do not establish pr
 - Do not commit raw evidence bundles, decrypted server catalogs, payloads, credentials, endpoint values, or other secrets.
 - The user's Codespaces commands were executed by the user. This report records the supplied output; no shell execution in the user's Codespaces is claimed.
 - No CI workflow, Windows build, PR, merge, or change to `main` was performed.
+
+
+### Reproducible JADX provider setup
+
+The REA remediation requires the provider JAR to be installed separately. The release artifact URL is:
+
+`https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar`
+
+In the Codespaces terminal:
+
+```bash
+mkdir -p "$HOME/.cache/apnawin-rea"
+JADX_JAR="$HOME/.cache/apnawin-rea/jadx-headless-mcp-0.7.1-all.jar"
+curl -fL --retry 3 \
+  -o "$JADX_JAR" \
+  "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar"
+echo "6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75  $JADX_JAR" | sha256sum -c -
+export REA_JADX_MCP_JAR="$JADX_JAR"
+rea doctor --json
+rea capabilities --json
+```
+
+Only continue with the APK inspection after the checksum passes and REA reports the JADX provider as configured. If the shell session is restarted, export `REA_JADX_MCP_JAR` again (or add it to the workspace environment). The JAR is a local analysis dependency and must not be committed to the repository.
