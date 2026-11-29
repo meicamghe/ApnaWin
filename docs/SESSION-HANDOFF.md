@@ -408,3 +408,13 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - Added a synthetic regression that preserves an unknown SSH cipher name (\`strawberry\`) verbatim in the client-to-server list while keeping the server-to-client list separate.
 - This prevents accidental aliasing or normalization of unsupported names. It is not evidence of live peer behavior or SSH interoperability.
 - The test is authored but not executed; parser remains metadata-only and pre-NEWKEYS.
+
+
+### Catalog decryptor hardening — 2026-11-29
+
+- Bounded updater input and decrypted catalog size (16 MiB Base64 envelope; 12 MiB ciphertext/plaintext).
+- The input reader uses a bounded read rather than unbounded file reads.
+- Deeply nested JSON is rejected as a controlled validation failure.
+- Credential-bearing output now uses a same-directory temporary file, owner-only creation permissions, fsync, and atomic replacement; a destination symlink is replaced rather than followed.
+- Added regression tests for all of these behaviors. They are authored, not executed.
+- No raw catalog, credentials, payload data, or endpoint values were added to the repository.
