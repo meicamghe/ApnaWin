@@ -36,6 +36,9 @@ _SAFE_CATEGORIES = frozenset({
 })
 _SAFE_METHODS = frozenset({"ssl", "http", "direct", "udp"})
 _VERSION = re.compile(r"[0-9]{1,16}\Z")
+_MAX_ENVELOPE_BYTES = 16 * 1024 * 1024
+_MAX_CIPHERTEXT_BYTES = 12 * 1024 * 1024
+_MAX_PLAINTEXT_BYTES = 12 * 1024 * 1024
 
 
 def _to_words(data: bytes) -> list[int]:
