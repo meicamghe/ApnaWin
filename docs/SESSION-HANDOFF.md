@@ -265,3 +265,9 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - `com.liapp.l` performs custom X509 trust validation, SAN/DN processing and SHA-256/MD5-based pin-related checks; exact pin source/policy unresolved. LIAPP also inspects `adb_enabled`, runs `getprop`, reads process UID and checks native loader/runtime strings; do not overstate as confirmed root detection.
 - Full details and ciphertext/plaintext samples: `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
 - This was targeted static DEX decoding, not runtime execution or a fully validated general disassembler. The second stacktrace-based LIAPP string routine and actual dynamically loaded service payload remain unresolved. No CI, Windows build, SSH changes, or merge.
+### LIAPP startup-gate refinement — 2026-11-29
+
+- In `com.liapp.x.۲۬٬֭ة(Context)`, direct DEX calls check `INTERNET` and `ACCESS_NETWORK_STATE`, call `Debug.isDebuggerConnected()`, and inspect app/package/runtime metadata before/around native bootstrap.
+- A separate LIAPP method reads `Settings.Global` key `adb_enabled`; another builds and executes `getprop` via `Runtime.exec`.
+- Five independent decoder fixtures pass locally for `pathList`, `dexElements`, `makeDexElements`, `makePathElements`, and `dexElementsSuppressedExceptions`.
+- Treat these as confirmed debugger/ADB/environment inspection indicators, not proof of a complete root-detection policy. See `docs/reverse-engineering/liapp-string-decryption-classloader-trace-2026-11-29.md`.
