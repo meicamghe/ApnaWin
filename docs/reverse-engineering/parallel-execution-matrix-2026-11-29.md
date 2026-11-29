@@ -15,7 +15,7 @@ This matrix consolidates the current evidence and defines work that can proceed 
 
 | Track | Directly established | Still unknown / next evidence |
 |---|---|---|
-| APK identity and split layout | Base APK package `com.apnatunnel.lite`, versionCode 51; primary DEX identity and SHA-256 recorded; manifest requires ABI and density splits. | Exact installed split set and class definitions supplied by each split. |
+| APK identity and split layout | Base APK package `com.apnatunnel.lite`, versionCode 51; primary DEX identity and SHA-256 recorded. Repository tree contains `base.apk`, `split_config.arm64_v8a.apk` (22,193,156 bytes), language splits (`de`, `en`, `fa`), and `xxhdpi` density split. | Exact installed split set, manifest details, and class definitions supplied by each split; the binary contents of the ABI split have not yet been scanned in this pass. |
 | LIAPP / dynamic DEX | `com.liapp.x` application bootstrap, obfuscated string decoder, reflection-based DEX element patching helpers, and a native bootstrap library are statically identified. | Actual encrypted/downloaded payload bytes, derivation/decryption path, source split, and loaded class provenance. |
 | Android VPN/TUN | `VpnService.Builder.establish()`, TUN descriptor, Java tun2socks launcher, LocalSocket descriptor-send path, and pdnsd helper launch are traced in DEX. | Native-side descriptor receive semantics, exact socket/config values, and runtime lifecycle. |
 | Xray | Java worker writes `xray.json` and launches `libxray.so run -c`; primary-DEX templates show VLESS TCP REALITY/TLS, VLESS WS TLS, VLESS XHTTP TLS/non-TLS, VMess WS TLS/non-TLS, and Shadowsocks TCP. | Exact APK ZIP-member hash match for the analyzed standalone binary; actual runtime configuration mapping and TUN handoff. |
@@ -120,3 +120,12 @@ A successful process launch, catalog record, compiled library symbol, or passing
 - `inspect_apk_dex_set` carries this list into each split's provenance record. Its schema is now `apnawin-apk-dex-split-set-v3`; the underlying APK inventory schema is `apnawin-apk-inventory-v2`.
 - This identifies the exact DEX bytes for future cross-split class-origin and LIAPP payload investigations. It does not itself recover missing classes or prove that a DEX was loaded at runtime.
 - Tests were updated for deterministic DEX hashes and split propagation; they have not been executed in this environment.
+
+
+## DEX provenance cross-check and repository artifact inventory — 2026-11-29
+
+- `inspect_apk_dex_set` now independently compares the exact root `classes*.dex` member-name list from the ZIP inventory with Android SDK `apkanalyzer dex list` output for each APK. A mismatch fails closed instead of emitting a potentially misleading split report.
+- A successful split row records `dex_member_inventory_verified: true` alongside the per-member SHA-256, exact ZIP path and uncompressed size. This confirms name-set agreement between two independent readers; it does not independently validate DEX bytecode semantics.
+- Added a deterministic mismatch test and updated synthetic split fixtures. Tests have not been executed here.
+- Rechecked the branch's recursive Git tree. It contains `APNA-APKs/split_config.arm64_v8a.apk` (22,193,156 bytes; Git blob SHA-1 `a0ebce9d509dd5e1371705e729037abff8a097ba`), `libsalamander.so` (8,352,128 bytes; blob `b5110da8931109c8da5811d77f87b63cfec5e560`), and `libudpqtwo.so` (17,924,504 bytes; blob `32d48b1e31571102603a1a5128d40e85ac7c77aa`). These are Git object SHA-1 identifiers, **not** file SHA-256 digests; they must not be used as ELF/APK member identity proofs.
+- Binary contents could not be read through the available GitHub text-file interface during this pass. Therefore no claim is made that the ABI split was parsed, that its native member hashes match standalone binaries, or that it contains a particular class/payload.
