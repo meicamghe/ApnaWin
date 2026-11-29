@@ -378,3 +378,9 @@ The static binary usage text confirms that `libtun2socks.so` accepts `--tunfd`/`
 - The previous per-APK ELF bound alone could multiply across up to 64 splits. The new preflight prevents native parsing from starting when the combined split set exceeds the aggregate budgets.
 - Added parameterized regression coverage for APK, DEX, and native aggregate limits, plus invalid DEX/native member-size metadata. Tests are authored but not executed here.
 - Python compatibility remains Python 3.10 or newer, matching the project's declared minimum.
+
+
+### SSH identification line bound — 2026-11-29
+
+- Corrected `parse_identification_line` to count line-ending bytes toward the SSH 255-byte identification-line limit.
+- Added a 255-byte CRLF acceptance / 256-byte rejection test. It has not been executed.
