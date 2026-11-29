@@ -30,9 +30,9 @@ def inspect_apk_dex_set(
     if (
         isinstance(timeout, bool)
         or not isinstance(timeout, (int, float))
-        or not math.isfinite(timeout)
         or timeout <= 0
         or timeout > 30
+        or not math.isfinite(timeout)
     ):
         raise ValueError("apkanalyzer timeout is outside the allowed range")
     paths = sorted((Path(path) for path in apk_paths), key=lambda path: path.name)
