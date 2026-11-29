@@ -249,3 +249,40 @@ The live catalog's payload category counts are: `ocsnormal` 289, `ocsws` 180, `o
 This corrects the scope of earlier negative findings: no Trojan template was found in the primary DEX strings, but the live catalog contains three records labeled `ocstrojanworker`. The label is not sufficient to prove a particular wire protocol or successful runtime engine. Similarly, the `ocsudp`, `ocsshadow`, `ocsxray`, and `ocsv2ray` categories are catalog taxonomy; their precise runtime mappings still need callsite tracing.
 
 A reusable local tool now exists at `tools/decrypt_apnawin_catalog.py`. It prints redacted structural summaries by default and only writes decrypted JSON when explicitly requested, using owner-only file permissions. Unit tests are in `tests/test_catalog_crypto.py`; repository-wide tests have not yet been run.
+
+
+## Hidden service/activity linkage and Salamander lifecycle — 2026-11-29
+
+A class-def-table cross-check confirms that several app-owned types referenced by primary DEX method IDs have no class definition in the primary DEX. Missing referenced types include:
+
+- `prince.open.vpn.activities.OpenVPNClient` (29 method IDs)
+- `prince.open.vpn.service.SalamanderService` (7 method IDs)
+- `prince.open.vpn.service.SocksDNSService` (4 method IDs)
+- `prince.open.vpn.service.XRayDNSService` (4 method IDs)
+- `prince.open.vpn.service.vpn.TunnelVpnService` (2 method IDs)
+- `prince.open.vpn.utils.PUtils` (4 method IDs)
+- `prince.open.vpn.activities.IPHunterActivity`, `VPNShareActivity`, `prince.open.vpn.tethering.ProxyService`, and an app-owned activity helper.
+
+This is stronger evidence of an incomplete primary-DEX app implementation than the missing service descriptors alone. The primary DEX contains many direct callsites into the missing `OpenVPNClient` class, including selection/configuration methods (`P(JSONArray,String)`, `d0(JSONObject,String)`, `f0(JSONObject,String)`, `N(JSONObject)`, and status/connection methods). The visible primary-DEX UI classes therefore delegate key app behavior to a class not defined in the inspected DEX. LIAPP's ClassLoader patching is a plausible mechanism for supplying it, but the actual payload location and class bytes remain unproven.
+
+### Three distinct engine configure-intent paths
+
+In `prince.open.vpn.service.vpn.Tunnel.startVpn()` (code item `0xc14c0c`), the code obtains a `VpnService.Builder`, sets its session, then calls `setConfigureIntent()` with PendingIntents returned from three different service classes:
+
+- `XRayDNSService.b(Context)` around code-unit offset 837;
+- `SalamanderService.c(Context)` around offset 890;
+- `SocksDNSService.b(Context)` around offset 915.
+
+The method also invokes `VpnService.Builder.establish()` in the Xray-associated branch. These are distinct engine-specific configure-intent paths within the VPN setup method. A `setConfigureIntent()` call is a UI/notification configuration hook, not proof that the service was started by that call; keep that distinction explicit.
+
+### Salamander lifecycle evidence
+
+- `LwS` is a small helper object holding a `SalamanderService` reference and an integer field. Its `run()` method calls `SalamanderService.f()`, interrupts a thread, destroys a `Process`, invokes `VpnUtils.killProcess(File)`, unregisters a BroadcastReceiver and a network callback, removes a status listener, calls `SalamanderService.a()`, sleeps for one second, updates the status string, calls `OpenVPNClient.K(String)`, invokes `SalamanderService.i()`, then calls `Service.stopForeground()` and `Service.stopSelf()`.
+- `LxS` is a `BroadcastReceiver` holding a `SalamanderService` reference. Its `onReceive()` checks intent action/boolean extras and calls `SalamanderService.i()` on a matching branch.
+- `LJv.onLine(String)` is another primary-DEX callback with calls to `SalamanderService.h()`, `i()`, `a()`, updates status, and writes preference values through the app's preference helper. Its enclosing class is heavily obfuscated and has unrelated interface methods, so only the observed callsites are attributed here.
+
+This establishes that Salamander has a distinct service lifecycle, status/broadcast handling, process cleanup, and VPN configure-intent integration. It does not yet identify the actual worker executable, protocol, or native library. The class definition remains absent from the primary DEX.
+
+### Interpretation boundary
+
+The missing `OpenVPNClient` and service definitions, together with the confirmed LIAPP DEX injection mechanism, make dynamically supplied app code a strong hypothesis. Static references do not establish the exact source archive/asset or prove runtime loading on a device. Do not treat `setConfigureIntent()` as `startService()`, and do not infer Salamander's protocol from its service name.
