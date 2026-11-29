@@ -273,3 +273,8 @@ The Xray runner's own contract is intentionally conservative: a running process 
 - The remaining budget is propagated to each manifest call and through all DEX tool invocations.
 - Exhaustion fails closed; it does not emit a success-shaped partial split-set report.
 - Fake-clock regression tests are authored but unexecuted. Inventory and native ELF parsing remain byte/count bounded, not wall-clock cancellable.
+
+
+## Go pclntab parser resource limits — 2026-11-29
+
+The offline Go pclntab parser now applies explicit limits to PT_LOAD segment count (128), symbol tables (16), aggregate symbol entries (1,000,000), retained function symbols (250,000), and recovered function count (250,000), in addition to the 64 MiB ELF input cap and 4 KiB per function name. Regression tests were added but not executed. The observed APNA Xray function table (~39,856 entries) remains below the configured function cap; this is headroom assessment from prior static evidence, not a new binary run.
