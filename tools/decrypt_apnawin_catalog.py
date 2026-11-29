@@ -39,6 +39,7 @@ _VERSION = re.compile(r"[0-9]{1,16}\Z")
 _MAX_ENVELOPE_BYTES = 16 * 1024 * 1024
 _MAX_CIPHERTEXT_BYTES = 12 * 1024 * 1024
 _MAX_PLAINTEXT_BYTES = 12 * 1024 * 1024
+_MAX_JSON_NESTING_DEPTH = 64
 
 
 def _to_words(data: bytes) -> list[int]:
@@ -162,6 +163,43 @@ def _write_private_output(path: Path, raw: bytes) -> None:
         raise
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("decrypted catalog contains duplicate JSON keys")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError("decrypted catalog contains a non-standard JSON constant")
+
+
+def _check_json_nesting_depth(text: str) -> None:
+    """Bound nesting before json.loads allocates recursive containers."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == chr(92):
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > _MAX_JSON_NESTING_DEPTH:
+                raise ValueError("decrypted catalog JSON nesting exceeds the analysis limit")
+        elif char in "]}":
+            depth -= 1
+
+
 def catalog_summary(raw: bytes) -> dict[str, Any]:
     """Return structural metadata only; never include credentials or host values."""
     if not isinstance(raw, bytes):
@@ -170,8 +208,13 @@ def catalog_summary(raw: bytes) -> dict[str, Any]:
         raise ValueError("decrypted catalog exceeds the size limit")
     try:
         decoded = raw.decode("utf-8")
-        catalog = json.loads(decoded)
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        _check_json_nesting_depth(decoded)
+        catalog = json.loads(
+            decoded,
+            object_pairs_hook=_reject_duplicate_json_keys,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
         raise ValueError("decrypted payload is not valid bounded UTF-8 JSON") from exc
     if not isinstance(catalog, dict):
         raise ValueError("catalog root must be a JSON object")
