@@ -231,3 +231,8 @@ The newly noted libputils.so is 3,193,912 bytes and remains unclassified. It is 
 - APK inventory and native ELF inspection now normalize corrupt DEFLATE/LZMA streams and truncated member reads into controlled invalid/unreadable results.
 - Added synthetic tests for corrupt DEX and native-library compressed members. Tests are authored, not executed.
 - This improves malformed-input handling only; it does not analyze or identify the currently unclassified `libputils.so` binary.
+
+
+## Execution environment decision — 2026-11-29
+
+Codespaces is no longer part of the active workflow by explicit user direction. Historical test/tool observations in this matrix remain provenance records only. Continue repository-source analysis and documentation without requesting Codespaces access; do not claim local execution where none occurred.
