@@ -716,3 +716,6 @@ Validation status: source and test files were re-fetched from the branch and key
 
 
 - 2026-12-01 Go ELF parser follow-up: recover_go_pclntab.py now rejects PT_LOAD virtual ranges whose p_vaddr + p_memsz exceeds the 64-bit ELF address space; a regression covers a near-maximum virtual address. Test authored, not run.
+
+
+- 2026-12-01 Go pclntab CLI input follow-up: `read_elf_file` now uses a bounded no-follow/nonblocking descriptor read, requires a regular file, and checks the file snapshot before/after reading. Added symlink and FIFO regressions; not run. Hosts without `O_NOFOLLOW` retain a pre-open symlink-swap limitation.
