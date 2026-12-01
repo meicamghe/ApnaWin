@@ -1111,3 +1111,34 @@ def test_linkage_scanner_invalidates_string_fact_on_move_result_overwrite():
     assert row["invocation_counts"] == {"system_load": 1}
     assert row["system_load_path_basenames"] == []
     assert row["native_library_literals"] == ["libdecoy.so"]
+
+
+def test_linkage_scanner_does_not_follow_object_alias_after_destination_overwrite():
+    output = (
+        ".method private overwrittenAlias()V\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\n'
+        "    move-object v1, v0\n"
+        "    const/4 v1, 0x0\n"
+        "    invoke-static {v1}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["system_load_path_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
+
+
+def test_linkage_scanner_does_not_keep_string_array_after_register_reuse():
+    output = (
+        ".method private overwrittenArray()V\n"
+        "    new-array v2, v0, [Ljava/lang/String;\n"
+        '    const-string v1, "libdecoy.so"\n'
+        "    aput-object v1, v2, v0\n"
+        "    const/4 v2, 0x0\n"
+        "    invoke-direct {v3, v2}, Ljava/lang/ProcessBuilder;-><init>([Ljava/lang/String;)V\n"
+        ".end method\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["process_builder_library_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
