@@ -204,3 +204,13 @@ A source-tree audit found a documentation/source mismatch:
 - Corrected DEX deadline validation order: malformed/unrepresentable aggregate deadlines are rejected before Android Analyzer executable lookup. The existing regression explicitly asserts that tool lookup is not attempted.
 - Static source verification confirms both corrections are present. **Tests remain unexecuted**; no ELF/APK binary was analyzed or executed in this pass.
 - The split-set deadline still intentionally covers manifest and DEX analyzer subprocess calls only; bounded ZIP inventory and native ELF parsing remain outside that wall-clock deadline. No claim of full-operation wall-clock cancellation is made.
+
+
+### R. APK input symlink hardening — 2026-12-01
+
+- A follow-up audit found that `Path.is_file()` and the APK inventory's post-open `fstat()` could accept a symlink whose target was a regular file. This meant a caller could supply an APK path that resolved outside the intended input set.
+- `apk_inventory.inspect_apk` now rejects leaf symlinks before opening and uses `os.open` with `O_NOFOLLOW` where the host provides it. It continues to hash and parse the same opened file descriptor.
+- `apk_dex_set.inspect_apk_dex_set` now rejects symlinked split inputs during its preflight.
+- `apk_elf.inspect_apk_native_libraries` independently applies the same leaf-symlink check and no-follow open, so direct callers do not bypass the guard.
+- Regression tests were added for inventory, split-set, and native ELF entry points. The existing single-open inventory test was adapted to observe `os.open`.
+- Tests remain unexecuted in this environment. On platforms without `O_NOFOLLOW`, the explicit leaf-symlink precheck remains, but cannot provide the same atomic no-follow guarantee against a concurrent path swap.
