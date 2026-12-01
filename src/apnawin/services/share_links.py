@@ -195,6 +195,9 @@ def _parse_vmess(raw: str) -> ParsedShareLink:
     except (TypeError, ValueError) as exc:
         raise ShareLinkError("VMess share link is missing a numeric port") from exc
     network = _transport(str(document.get("net", "tcp")))
+    header_type = str(document.get("type", "none")).casefold()
+    if header_type not in {"", "none"}:
+        raise ShareLinkError(f"unsupported VMess TCP header type {header_type!r}")
     tls_value = str(document.get("tls", "")).casefold()
     security = "tls" if tls_value in {"tls", "true", "1"} else "none"
     cipher = str(document.get("scy") or document.get("security") or "auto")
