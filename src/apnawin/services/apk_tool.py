@@ -110,7 +110,9 @@ def run_apkanalyzer(
         _terminate_process_tree(process)
         process.wait()
         for reader in readers:
-            reader.join()
+            reader.join(timeout=1.0)
+        # Reader threads are daemonized. A descendant that deliberately
+        # escaped the analyzer's process group must not hold this call open.
         raise RuntimeError(timeout_message) from exc
     for reader in readers:
         reader.join(timeout=max(0.0, deadline - time.monotonic()))
