@@ -262,6 +262,8 @@ def _parse_shadowsocks(raw: str) -> ParsedShareLink:
         raise ShareLinkError("Shadowsocks share-link plugins are not supported yet")
     if parsed.hostname and parsed.port and parsed.username:
         user_info = unquote(parsed.username)
+        if parsed.password is not None:
+            user_info += ":" + unquote(parsed.password)
         if ":" not in user_info:
             try:
                 user_info = _decode_base64(user_info).decode("utf-8")
@@ -280,6 +282,8 @@ def _parse_shadowsocks(raw: str) -> ParsedShareLink:
         if not nested.hostname or nested.port is None or not nested.username:
             raise ShareLinkError("legacy Shadowsocks payload must contain method:password@host:port")
         user_info = unquote(nested.username)
+        if nested.password is not None:
+            user_info += ":" + unquote(nested.password)
         server = nested.hostname
         port = nested.port
         name = unquote(parsed.fragment) or unquote(nested.fragment)
