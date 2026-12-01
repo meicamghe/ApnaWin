@@ -95,32 +95,29 @@ def extract_native_libraries(
                     target = target_dir / library
                     digest = hashlib.sha256()
                     written = 0
-                    try:
                         with archive.open(item["entry"], "r") as source:
-                            with target.open("xb") as sink:
-                                info = os.fstat(sink.fileno())
-                                created_files.append((target, info.st_dev, info.st_ino))
-                                while True:
-                                    chunk = source.read(1024 * 1024)
-                                    if not chunk:
-                                        break
-                                    written += len(chunk)
-                                    total_written += len(chunk)
-                                    if written > _MAX_NATIVE_MEMBER_BYTES:
-                                        raise ValueError("native member expanded beyond the size limit")
-                                    if total_written > _MAX_TOTAL_NATIVE_BYTES:
-                                        raise ValueError(
-                                            "native members exceed the aggregate extraction limit"
-                                        )
-                                    digest.update(chunk)
-                                    sink.write(chunk)
-                        if written != item["size_bytes"] or digest.hexdigest() != item["sha256"]:
-                            raise ValueError(
-                                "extracted native member failed size or SHA-256 verification"
-                            )
-                    except Exception:
-                        raise
-                    rows.append({
+                                with target.open("xb") as sink:
+                                    info = os.fstat(sink.fileno())
+                                    created_files.append((target, info.st_dev, info.st_ino))
+                                    while True:
+                                        chunk = source.read(1024 * 1024)
+                                        if not chunk:
+                                            break
+                                        written += len(chunk)
+                                        total_written += len(chunk)
+                                        if written > _MAX_NATIVE_MEMBER_BYTES:
+                                            raise ValueError("native member expanded beyond the size limit")
+                                        if total_written > _MAX_TOTAL_NATIVE_BYTES:
+                                            raise ValueError(
+                                                "native members exceed the aggregate extraction limit"
+                                            )
+                                        digest.update(chunk)
+                                        sink.write(chunk)
+                            if written != item["size_bytes"] or digest.hexdigest() != item["sha256"]:
+                                raise ValueError(
+                                    "extracted native member failed size or SHA-256 verification"
+                                )
+                        rows.append({
                         "apk": apk_name,
                         "abi": abi,
                         "library": library,
