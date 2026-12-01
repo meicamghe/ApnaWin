@@ -178,7 +178,7 @@ def _strip_smali_comment(line: str) -> str:
         if quoted:
             if escaped:
                 escaped = False
-            elif character == "\\\\":
+            elif character == "\\":
                 escaped = True
             elif character == '"':
                 quoted = False
