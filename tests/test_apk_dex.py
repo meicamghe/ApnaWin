@@ -1033,7 +1033,7 @@ def test_linkage_scanner_drops_register_facts_at_control_flow_boundaries():
         ".method private branchLoad()V\\n"
         '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
         "    if-eqz v1, :cond_0\\n"
-        "    invoke-static {v2}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
         "    :cond_0\\n"
         "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
         ".end method\\n"
