@@ -325,3 +325,10 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 - Cross-tool review found that apk_elf.inspect_apk_native_libraries rejected ZIP entries whose Unix mode represented a FIFO/device/socket, while the standalone inventory tool rejected symlinks but could still inventory those non-regular member types as if they were ordinary libraries.
 - The standalone inventory now accepts only unspecified ZIP file type or regular-file type, matching the ELF inspection boundary. Added a FIFO ZIP-member regression test.
 - Test is authored but has not been executed.
+
+
+### AF. APK-wide ZIP special-file metadata rejection — 2026-12-01
+
+- The general APK inventory validator already rejected symbolic links but did not reject ZIP entries marked as FIFO/device/socket in Unix external attributes. Such entries are not valid ordinary APK files and could be inconsistently classified by downstream tools.
+- The validator now permits only unspecified, regular-file, or directory ZIP member types; symbolic links retain their specific error. Added a FIFO metadata regression test.
+- Test is authored but has not been executed.
