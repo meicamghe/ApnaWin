@@ -1211,14 +1211,14 @@ def test_wide_register_write_invalidates_string_array_alias_in_second_half():
 
 def test_linkage_scanner_ignores_full_and_inline_smali_comments_but_preserves_hash_in_literals():
     output = (
-        ".method private loadRealLibrary()V\\n"
-        '    const-string v0, "prefix#libreal.so"\\n'
-        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
-        '    # const-string v1, "libfake.so"\\n'
-        "    # invoke-static {v1}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        ".method private loadRealLibrary()V\n"
+        '    const-string v0, "prefix#libreal.so"\n'
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        '    # const-string v1, "libfake.so"\n'
+        "    # invoke-static {v1}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
         "    invoke-virtual {v2}, Ljava/lang/Object;->toString()Ljava/lang/String; "
-        "# Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
-        ".end method\\n"
+        "# Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
