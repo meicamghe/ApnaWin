@@ -658,3 +658,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: tools/analyze_native_fingerprints.py now reads manifest and extracted native members through bounded no-follow/nonblocking descriptors where supported, requires regular files, and checks file snapshots before/after reads. Symlink and FIFO regression tests were added; not run. Platforms without O_NOFOLLOW retain a pre-open symlink-swap limitation.
 
 - 2026-12-01 follow-up: a final process-runner review found the post-parent-exit drain branch still joined POSIX reader threads without a timeout. It now caps those joins at one second even if a descendant escaped the process group. Added a parent-exited/escaped-child regression test; not run.
+
+- 2026-12-01 regression coverage follow-up: fingerprint tests now exercise symlink-swap resistance for both manifest and library descriptors on O_NOFOLLOW hosts. Standalone native inventory has a FIFO nonblocking regression test, and extraction has an output-directory symlink rejection test. Tests not run.
