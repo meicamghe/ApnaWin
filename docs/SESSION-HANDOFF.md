@@ -704,3 +704,9 @@ Validation status: source and test files were re-fetched from the branch and key
 ## DEX wide-write regression expansion — 2026-12-01
 
 - `tests/test_apk_dex.py` now exercises the wide-register invalidation matcher across const/move/result, aget/iget/sget, arithmetic, unary, and conversion instruction families. Test suite not run.
+
+
+## Smali comment-safe DEX parsing — 2026-12-01
+
+- `apk_dex.py` strips Smali `#` comments before linkage analysis without truncating hashes inside quoted literals; escaped quotes are handled.
+- Added regression coverage for full-line/inline comment decoys and a real library path containing `#`. Pytest has not been run.
