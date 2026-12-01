@@ -1,4 +1,5 @@
 import socket
+import socketserver
 import sys
 import types
 
@@ -191,3 +192,143 @@ def test_disconnect_cleanup_failure_can_be_retried(ssh_profile, monkeypatch):
     engine.disconnect()
     assert engine.state is ConnectionState.DISCONNECTED
     assert client.closed
+
+
+
+def test_real_paramiko_server_auth_and_tcp_forwarding(tmp_path):
+    import select
+    import threading
+    import paramiko
+
+    class EchoHandler(socketserver.BaseRequestHandler):
+        def handle(self):
+            while True:
+                data = self.request.recv(4096)
+                if not data:
+                    return
+                self.request.sendall(data)
+
+    class EchoServer(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
+    class ServerAuth(paramiko.ServerInterface):
+        def __init__(self):
+            self.destinations = {}
+
+        def check_auth_password(self, username, password):
+            if username == "test-user" and password == "test-password":
+                return paramiko.AUTH_SUCCESSFUL
+            return paramiko.AUTH_FAILED
+
+        def get_allowed_auths(self, username):
+            return "password"
+
+        def check_channel_direct_tcpip_request(self, chanid, origin, destination):
+            self.destinations[chanid] = destination
+            return paramiko.OPEN_SUCCEEDED
+
+    class LocalSSHServer:
+        def __init__(self, echo_address):
+            self.echo_address = echo_address
+            self.listener = socket.socket()
+            self.listener.bind(("127.0.0.1", 0))
+            self.listener.listen(1)
+            self.listener.settimeout(0.2)
+            self.address = self.listener.getsockname()
+            self.host_key = paramiko.RSAKey.generate(2048)
+            self.transport = None
+            self.thread = threading.Thread(target=self._run, daemon=True)
+            self.thread.start()
+
+        def _run(self):
+            try:
+                connection, _peer = self.listener.accept()
+            except OSError:
+                return
+            self.transport = paramiko.Transport(connection)
+            self.transport.add_server_key(self.host_key)
+            interface = ServerAuth()
+            try:
+                self.transport.start_server(server=interface)
+                while self.transport.is_active():
+                    channel = self.transport.accept(0.2)
+                    if channel is None:
+                        continue
+                    destination = interface.destinations.get(channel.get_id())
+                    if destination != self.echo_address:
+                        channel.close()
+                        continue
+                    threading.Thread(
+                        target=self._relay_channel,
+                        args=(channel, self.echo_address),
+                        daemon=True,
+                    ).start()
+            except Exception:
+                pass
+            finally:
+                self.transport.close()
+
+        @staticmethod
+        def _relay_channel(channel, destination):
+            try:
+                with socket.create_connection(destination, timeout=3) as remote:
+                    remote.settimeout(None)
+                    while True:
+                        readable, _, _ = select.select([channel, remote], [], [], None)
+                        for source in readable:
+                            data = source.recv(65536)
+                            if not data:
+                                return
+                            (remote if source is channel else channel).sendall(data)
+            except OSError:
+                pass
+            finally:
+                channel.close()
+
+        def close(self):
+            self.listener.close()
+            if self.transport is not None:
+                self.transport.close()
+            self.thread.join(timeout=3)
+
+    echo = EchoServer(("127.0.0.1", 0), EchoHandler)
+    echo_thread = threading.Thread(target=echo.serve_forever, daemon=True)
+    echo_thread.start()
+    ssh_server = LocalSSHServer(echo.server_address)
+    engine = SSHForwardEngine(
+        username="test-user",
+        password="test-password",
+        known_hosts_path=tmp_path / "known_hosts",
+    )
+    try:
+        profile = ConnectionProfile(
+            "Local SSH integration",
+            Transport.SSH,
+            ssh_server.address[0],
+            ssh_server.address[1],
+        )
+        engine.connect(profile)
+        assert engine.state is ConnectionState.CONNECTED
+
+        with socket.create_connection(engine.local_proxy_address, timeout=3) as proxy:
+            proxy.sendall(b"\x05\x01\x00")
+            assert _read_exact(proxy, 2) == b"\x05\x00"
+            host = b"127.0.0.1"
+            request = (
+                b"\x05\x01\x00\x01"
+                + socket.inet_aton(host.decode("ascii"))
+                + echo.server_address[1].to_bytes(2, "big")
+            )
+            proxy.sendall(request)
+            assert _read_exact(proxy, 10) == b"\x05\x00\x00\x01" + bytes(6)
+            proxy.sendall(b"ApnaWin SSH integration")
+            assert _read_exact(proxy, len(b"ApnaWin SSH integration")) == b"ApnaWin SSH integration"
+
+        assert (tmp_path / "known_hosts").is_file()
+    finally:
+        engine.disconnect()
+        ssh_server.close()
+        echo.shutdown()
+        echo.server_close()
+        echo_thread.join(timeout=2)
