@@ -286,3 +286,14 @@ The offline Go pclntab parser now applies explicit limits to PT_LOAD segment cou
 - Go ELF parser: linearized symbol-name string-table scanning and enforced the retained-function-symbol cap across all symbol tables.
 - DEX aggregate deadline: oversized integer timestamps now fail validation before analyzer lookup.
 - Tests are authored but unexecuted. These are parser/resource-hardening changes only; they do not add any APNA protocol implementation or establish native runtime behavior.
+
+
+## New evidence and tooling lane — 2026-12-01
+
+The external-branch review and safe static-tool port are recorded in docs/reverse-engineering/external-branch-audit-and-native-tools-2026-12-01.md.
+
+- Native APK inventory/extraction/fingerprint tools are now present in tools/ with regression tests. They have not yet been executed against the committed APK split set.
+- The fingerprint report is intentionally allowlisted and redacted; it is not a substitute for function recovery, DEX call-path evidence or exact binary provenance.
+- The StarUDP/Hysteria-v1-derived QUIC family match for libudpqtwo.so is high-confidence source correlation, not an APNA live-session proof.
+- The proposed GoReSym moduledata scanner patch is un-applied and untested; guarded stomped-pclntab fallback remains proposed.
+- Next: run the bounded inventory offline against base.apk and every committed split, confirm exact SHA-256 identity of libudpqtwo.so, then continue Go function-table recovery and DEX-to-process ownership analysis.
