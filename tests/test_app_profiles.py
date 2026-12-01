@@ -488,7 +488,7 @@ def test_xray_profile_enables_full_tunnel_connect_when_config_exists(tmp_path, q
 
 
 
-def test_import_share_link_creates_encrypted_xray_profile_metadata(tmp_path, qapp, monkeypatch):
+def test_import_share_link_keeps_credentials_out_of_profile_metadata(tmp_path, qapp, monkeypatch):
     import importlib
 
     app_module = importlib.import_module("apnawin.app")
