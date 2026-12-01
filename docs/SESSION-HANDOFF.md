@@ -694,3 +694,8 @@ Validation status: source and test files were re-fetched from the branch and key
 ## Standalone native inventory special-file parity — 2026-12-01
 
 - tools/inventory_apk_native.py now rejects ZIP native entries with Unix file types other than unspecified or regular file, aligning it with the ELF inspection tool. Added FIFO member regression coverage; tests have not been executed.
+
+
+## APK-wide ZIP special-file metadata rejection — 2026-12-01
+
+- `apk_inventory._validate_entry` now rejects ZIP entries marked as FIFO/device/socket while allowing regular files, directories, and entries without Unix type metadata. Added FIFO regression coverage; tests have not been executed.
