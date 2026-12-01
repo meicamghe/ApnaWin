@@ -735,3 +735,6 @@ Validation status: source and test files were re-fetched from the branch and key
 - Follow-up: SSH transport keepalive is set to 30 seconds; SOCKS relay uses blocking readiness waits instead of closing idle streams after a fixed timeout. The fake transport test asserts keepalive configuration. Tests not run.
 
 - Follow-up: Xray profiles with an imported TUN config now enable Connect. The UI launches the existing elevated helper asynchronously, waits for its readiness result (TUN plus stable IPv4/IPv6 routes and configured DNS), and supports Disconnect/close cleanup. Profiles without an imported Xray config remain non-connectable. UI gating regression added; tests and Windows acceptance have not been run.
+
+
+- Parallel protocol work: added standard VLESS, VMess-AEAD, Trojan and Shadowsocks share-link parsing and conversion to Xray-core v26.11.9 outbound JSON; generated strict dual-stack Wintun TUN configs; added a UI import action that stores configs via the existing DPAPI store and keeps secrets out of profile metadata. Tests authored, not run; live provider compatibility remains unverified.
