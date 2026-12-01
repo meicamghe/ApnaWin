@@ -212,3 +212,10 @@ def test_rejects_non_monotonic_function_record_offsets():
     struct.pack_into("<I", data, 0x2CC, 0x14)
     with pytest.raises(ValueError, match="function-record offsets"):
         recover_go_pclntab(bytes(data), 0x1000, allow_stomped_magic=True)
+
+
+def test_rejects_pt_load_virtual_address_overflow():
+    data = bytearray(_fixture())
+    struct.pack_into("<Q", data, 64 + 16, 0xFFFFFFFFFFFFFFF0)
+    with pytest.raises(ValueError, match="virtual range overflows"):
+        pclntab._ElfImage(bytes(data))
