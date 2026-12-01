@@ -76,14 +76,14 @@ def test_inventory_uses_one_open_file_for_hash_and_zip(tmp_path, monkeypatch):
     with zipfile.ZipFile(apk, "w") as archive:
         archive.writestr("classes.dex", b"dex")
 
-    original_open = Path.open
+    original_open = apk_inventory.os.open
     opened_paths = []
 
-    def tracked_open(path, *args, **kwargs):
-        opened_paths.append(path)
-        return original_open(path, *args, **kwargs)
+    def tracked_open(path, flags, *args, **kwargs):
+        opened_paths.append(Path(path))
+        return original_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "open", tracked_open)
+    monkeypatch.setattr(apk_inventory.os, "open", tracked_open)
     result = inspect_apk(apk)
 
     assert result["dex_file_count"] == 1
@@ -192,3 +192,16 @@ def test_inventory_sanitizes_corrupt_deflate_stream_errors(tmp_path, monkeypatch
     monkeypatch.setattr(zipfile.ZipExtFile, "read", broken_read)
     with pytest.raises(ValueError, match="readable ZIP archive"):
         inspect_apk(apk)
+
+
+def test_inventory_rejects_symlink_input_before_reading_target(tmp_path):
+    target = tmp_path / "real.apk"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.writestr("classes.dex", b"dex")
+    link = tmp_path / "linked.apk"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        inspect_apk(link)
