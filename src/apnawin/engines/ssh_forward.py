@@ -200,6 +200,7 @@ class SSHForwardEngine:
                 self._transport = transport
                 if transport is None or not transport.is_active() or not transport.is_authenticated():
                     raise SSHForwardError("SSH server did not establish an authenticated session")
+                transport.set_keepalive(30)
                 if self.known_hosts_path:
                     self.known_hosts_path.parent.mkdir(parents=True, exist_ok=True)
                     client.save_host_keys(str(self.known_hosts_path))
