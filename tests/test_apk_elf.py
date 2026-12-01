@@ -1454,3 +1454,16 @@ def test_native_inventory_marks_corrupt_deflate_member_unreadable(tmp_path, monk
     )
     assert result["libraries"][0]["inspection_status"] == "invalid_or_unreadable"
     assert result["bytes_read_in_memory"] == 0
+
+
+def test_native_library_inspection_rejects_symlink_apk_input(tmp_path):
+    target = tmp_path / "real.apk"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.writestr("lib/arm64-v8a/libengine.so", b"not-an-elf")
+    link = tmp_path / "linked.apk"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        inspect_apk_native_libraries(link, [])
