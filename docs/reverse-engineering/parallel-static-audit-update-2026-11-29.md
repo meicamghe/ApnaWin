@@ -352,3 +352,9 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 - Rollback now tracks only files and directories created by the current invocation, unlinks those files, and removes only its own directories when empty. It no longer recursively deletes unowned output content.
 - Rollback records the device/inode identity of each created file and directory and removes a path only if that identity still matches, avoiding deletion of a replacement file or directory at the same path.
 - Added a regression that injects a second-member extraction failure while creating an unrelated output file; both the unrelated file and a replacement object at the first member's path must survive. Test authored, not executed.
+
+
+### AJ. Go ELF virtual-address range overflow — 2026-12-01
+
+- The Go pclntab ELF reader validated PT_LOAD file offsets and file sizes but did not reject a virtual-address range whose p_vaddr + p_memsz exceeded the 64-bit ELF address space. Python integer arithmetic would not wrap, but such a segment is structurally invalid and could create non-representable mapping bounds.
+- Added an explicit address-space bound before retaining PT_LOAD mappings, with a regression using a near-maximum virtual address. Test authored, not run.
