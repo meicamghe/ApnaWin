@@ -1062,3 +1062,21 @@ def test_linkage_scanner_drops_string_array_facts_at_branch_boundaries():
     assert row["invocation_counts"] == {"process_builder": 1}
     assert row["process_builder_library_basenames"] == []
     assert row["native_library_literals"] == ["libdecoy.so"]
+
+def test_linkage_scanner_drops_register_facts_after_terminators_and_switches():
+    output = (
+        ".method private branchTerminator()V\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\n'
+        "    return-void\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        "    packed-switch v1, :pswitch_data_0\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        "    :pswitch_data_0\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["invocation_counts"] == {"system_load": 3}
+    assert row["system_load_path_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
