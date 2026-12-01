@@ -297,3 +297,10 @@ A source-tree audit found a documentation/source mismatch:
 - Added tests for excessive nesting in both entry points and symlink/FIFO config-file inputs. Tests not run.
 
 - Follow-up to AA: the same deep-nesting review found unbounded JSON recursion in profile metadata and the encrypted Xray store index. Both now apply a quote/escape-aware 32-level lexical preflight and normalize RecursionError. Added regression tests for deeply nested profile documents and encrypted-store indexes; not run.
+
+
+### AB. Repository artifact inventory clarification — 2026-12-01
+
+A fresh GitHub directory listing of `APNA-APKs/` confirms that the branch contains these APK containers: `base.apk` (20,419,648 bytes), `split_config.arm64_v8a.apk` (22,193,156 bytes), `split_config.de.apk` (33,177 bytes), `split_config.en.apk` (57,753 bytes), `split_config.fa.apk` (37,273 bytes), and `split_config.xxhdpi.apk` (162,872 bytes). The same directory also contains loose native artifacts including `libudpqtwo.so`, `libsalamander.so`, `libputils.so`, `libpdnsd.so`, `libtun2socks.so`, `libbxdtcxfzx.so`, and `libtoolChecker.so`.
+
+This is repository metadata only. The GitHub listing does **not** establish that the loose native artifacts are byte-identical to members inside any APK/split, nor that the ARM64 split defines the previously missing DEX service classes. The binary file-content fetch returned empty content in this environment, so no fresh ZIP-member inventory, SHA-256 comparison, or DEX extraction was performed in this pass. The existing bounded local inventory/extraction tools remain the correct next step when the actual APK bytes are available to a local runtime.
