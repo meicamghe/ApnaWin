@@ -467,3 +467,21 @@ def test_ssh_profile_enables_connect_but_other_transports_do_not(tmp_path, qapp)
     assert window.connect_button.text() == "Connect"
     assert "SOCKS5" in window.connect_button.toolTip()
     window.close()
+
+
+
+def test_xray_profile_enables_full_tunnel_connect_when_config_exists(tmp_path, qapp):
+    class ConfigStore:
+        path = tmp_path / "xray-configs.json"
+
+        def has_config(self, profile_name):
+            return profile_name == "Office"
+
+    profile = ConnectionProfile("Office", Transport.XRAY, "vpn.example.test", 443)
+    path = tmp_path / "profiles.json"
+    save_profiles(path, [profile])
+    window = MainWindow(profiles_path=path, xray_config_store=ConfigStore())
+
+    assert window.connect_button.isEnabled() is True
+    assert "full-tunnel" in window.connect_button.toolTip()
+    window.close()
