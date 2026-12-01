@@ -210,6 +210,14 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
     move_result_object = re.compile(r'move-result-object\s+(v[0-9]+|p[0-9]+)')
     move_object = re.compile(r'^\s*move-object(?:/(?:from16|16))?\s+(v[0-9]+|p[0-9]+),\s*(v[0-9]+|p[0-9]+)\s*$')
     destination_register = re.compile(r'^\s+[a-z][a-z0-9/-]*\s+(v[0-9]+|p[0-9]+)(?:\s*,|\s*$)')
+    wide_destination_register = re.compile(
+        r"^\\s*(?:move-wide(?:/(?:from16|16))?|move-result-wide|"
+        r"const-wide(?:/(?:16|32|high16))?|aget-wide|iget-wide|sget-wide|"
+        r"(?:add|sub|mul|div|rem|and|or|xor|shl|shr|ushr)-(?:long|double)(?:/2addr)?|"
+        r"neg-(?:long|double)|not-long|"
+        r"(?:int|long|float|double|byte|char|short)-to-(?:long|double))"
+        r"\\s+(v[0-9]+|p[0-9]+)(?:\\s*,|\\s*$)"
+    )
     safe_library_name = re.compile(r"^[A-Za-z0-9_]{1,120}$")
     native_basename = re.compile(r"(lib[A-Za-z0-9_.+-]{1,120}\.so)$")
     rows: list[dict[str, Any]] = []
@@ -447,6 +455,18 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
             basename = native_basename.search(literal)
             if basename:
                 current["native_library_literals"].add(basename.group(1))
+            continue
+
+        wide_match = wide_destination_register.match(line)
+        if wide_match:
+            destination = wide_match.group(1)
+            register_kind = destination[0]
+            register_index = int(destination[1:])
+            for register in (destination, f"{register_kind}{register_index + 1}"):
+                current["string_registers"].pop(register, None)
+                current["string_array_registers"].pop(register, None)
+                current["string_array_write_counts"].pop(register, None)
+            current["pending_string_array"] = None
             continue
 
         destination_match = destination_register.match(line)
