@@ -198,3 +198,28 @@ def test_profile_store_rejects_oversized_save_without_touching_destination(tmp_p
         save_profiles(path, [oversized] * 12000)
     assert path.read_text(encoding="utf-8") == "previous contents"
     assert list(tmp_path.glob(".profiles.json.*.tmp")) == []
+
+
+def test_profile_store_rejects_symlinked_input(tmp_path):
+    target = tmp_path / "target.json"
+    target.write_text('{"format_version":1,"profiles":[]}', encoding="utf-8")
+    link = tmp_path / "profiles-link.json"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        load_profiles(link)
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_profile_store_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    fifo = tmp_path / "profiles.fifo"
+    os.mkfifo(fifo)
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        load_profiles(fifo)
