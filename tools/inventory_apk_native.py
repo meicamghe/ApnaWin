@@ -90,7 +90,7 @@ def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
                     or stat.S_IFMT(info.external_attr >> 16) not in (0, stat.S_IFREG)
                     or info.file_size > _MAX_NATIVE_MEMBER_BYTES
                 ):
-                    raise ValueError("native member is encrypted, non-regular, or exceeds the size limit")
+                    raise ValueError("native member is encrypted, symlinked or non-regular, or exceeds the size limit")
                 total_bytes += info.file_size
                 if total_bytes > _MAX_TOTAL_NATIVE_BYTES:
                     raise ValueError("native members exceed the aggregate analysis limit")
