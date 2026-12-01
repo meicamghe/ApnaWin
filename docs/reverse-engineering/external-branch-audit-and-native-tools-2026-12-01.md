@@ -75,14 +75,14 @@ Do not infer any of those values from the public client's defaults. Do not map c
 
 The external branch contains a proposed patch for a separate GoReSym v3.4.1 ELF moduledata-scanner limitation: when the first occurrence of the pclntab pointer in a section is in the ignore list, the scanner skips the entire section rather than searching for a later occurrence in that same section.
 
-The patch adds a bounded in-section search helper and five Go regression tests, including multiple ignored matches and cross-section rejection. The patch is not applied to GoReSym source in this repository, GoReSym was not built, and the patch was not executed against libudpqtwo.so. Therefore it is a useful candidate fix, not a recovered-symbol result.
+The patch adds a bounded in-section search helper, a virtual-address overflow guard, and six Go regression tests, including multiple ignored matches, cross-section rejection and address overflow. The patch artifact and a static patch-integrity test are now stored in this research branch, but the patch is not applied to GoReSym source in this repository, GoReSym was not built, and the patch was not executed against libudpqtwo.so. Therefore it is a useful candidate fix, not a recovered-symbol result.
 
 The other proposed recovery path—passing exact stomped-magic candidate metadata into moduledata validation and using the header-derived functab only when the normal moduledata pointer is unreadable—remains unimplemented. It must preserve the existing Minpc validation and strict file-backed PT_LOAD bounds; no generic validation bypass is acceptable.
 
 ## Verification and next actions
 
 - GitHub file contents and blob SHAs were fetched after the additions.
-- The six new tool/test files are present on the research branch.
+- The native inventory/extraction/fingerprint tools and tests, plus the GoReSym patch artifact and its static integrity test, are present on the research branch.
 - No pytest, Ruff, Go test, CI, binary extraction, native execution or provider connection was performed.
 - Next offline step: run the inventory against the exact committed base.apk plus every committed split, record per-APK and per-member hashes, then compare the fresh libudpqtwo.so hash with the previously analyzed standalone artifact. Only after exact hash identity is established should the full PCLNTAB recovery and StarUDP source correlation be repeated against that extracted file.
 - Continue DEX ownership analysis independently; a standalone executable fingerprint does not reveal which protected service launches it.
