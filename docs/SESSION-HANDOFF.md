@@ -656,3 +656,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: apk_tool.run_apkanalyzer now caps reader-thread joins after the direct-process timeout path too. A descendant that deliberately escapes the analyzer process group and retains stdout/stderr can no longer block the caller indefinitely; a POSIX regression test cleans up its escaped child. Test not run.
 
 - 2026-12-01 follow-up: tools/analyze_native_fingerprints.py now reads manifest and extracted native members through bounded no-follow/nonblocking descriptors where supported, requires regular files, and checks file snapshots before/after reads. Symlink and FIFO regression tests were added; not run. Platforms without O_NOFOLLOW retain a pre-open symlink-swap limitation.
+
+- 2026-12-01 follow-up: a final process-runner review found the post-parent-exit drain branch still joined POSIX reader threads without a timeout. It now caps those joins at one second even if a descendant escaped the process group. Added a parent-exited/escaped-child regression test; not run.
