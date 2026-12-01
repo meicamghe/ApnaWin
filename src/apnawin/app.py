@@ -470,8 +470,6 @@ class MainWindow(QMainWindow):
     def _xray_connect_failed(self, message: str) -> None:
         self.profile_list.setEnabled(True)
         self.status_label.setText(f"Xray connection failed: {message}")
-        self.connect_button.setText("Connect")
-        self.connect_button.setEnabled(False)
 
     def _xray_worker_finished(self) -> None:
         self.xray_worker = None
@@ -498,8 +496,6 @@ class MainWindow(QMainWindow):
     def _ssh_connect_failed(self, message: str) -> None:
         self.profile_list.setEnabled(True)
         self.status_label.setText(f"SSH connection failed: {message}")
-        self.connect_button.setText("Connect")
-        self.connect_button.setEnabled(False)
 
     def _ssh_worker_finished(self) -> None:
         self.ssh_worker = None
