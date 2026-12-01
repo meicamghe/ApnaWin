@@ -5,12 +5,15 @@ import argparse
 import hashlib
 import json
 import re
+import stat
 import sys
 import zipfile
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from apnawin.services.apk_elf import inspect_elf_bytes  # noqa: E402
 
@@ -53,7 +56,11 @@ def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
                 match = _NATIVE_PATH.fullmatch(info.filename)
                 if not match:
                     continue
-                if info.flag_bits & 1 or info.file_size > _MAX_NATIVE_MEMBER_BYTES:
+                if (
+                    info.flag_bits & 1
+                    or stat.S_ISLNK(info.external_attr >> 16)
+                    or info.file_size > _MAX_NATIVE_MEMBER_BYTES
+                ):
                     raise ValueError("native member is encrypted or exceeds the size limit")
                 total_bytes += info.file_size
                 if total_bytes > _MAX_TOTAL_NATIVE_BYTES:
@@ -113,11 +120,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.output:
         output_path = args.output
         if output_path.is_symlink() or output_path.exists():
-            print("native inventory failed: output path must be a new regular-file path", file=sys.stderr)
+            print(
+                "native inventory failed: output path must be a new regular-file path",
+                file=sys.stderr,
+            )
             return 2
         try:
             if any(output_path.resolve() == Path(apk).resolve(strict=True) for apk in args.apks):
-                print("native inventory failed: output path must not overwrite an APK input", file=sys.stderr)
+                print(
+                    "native inventory failed: output path must not overwrite an APK input",
+                    file=sys.stderr,
+                )
                 return 2
             with output_path.open("x", encoding="utf-8") as stream:
                 stream.write(rendered)
