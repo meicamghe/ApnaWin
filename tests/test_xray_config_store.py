@@ -179,3 +179,12 @@ def test_xray_config_store_rejects_fifo_without_blocking(tmp_path):
     store = XrayConfigStore(fifo, protect=protect, unprotect=unprotect)
     with pytest.raises(OSError, match="non-symlink regular file"):
         store.has_config("Office")
+
+
+def test_store_rejects_excessive_json_nesting_before_validation(tmp_path):
+    protect, unprotect = fake_crypto()
+    store = XrayConfigStore(tmp_path / "xray-configs.json", protect=protect, unprotect=unprotect)
+    nested = "[" * 70 + "0" + "]" * 70
+    raw = b'{"inbounds":[],"outbounds":[],"extra":' + nested.encode("ascii") + b"}"
+    with pytest.raises(ValueError, match="nesting"):
+        store.save("Office", raw)
