@@ -211,6 +211,16 @@ def test_split_set_rejects_inconsistent_package_names(tmp_path, monkeypatch):
     second = tmp_path / "split.apk"
     first.write_bytes(b"x")
     second.write_bytes(b"y")
+    monkeypatch.setattr(
+        apk_dex_set,
+        "inspect_apk_inventory",
+        lambda _path: {
+            "sha256": "a" * 64,
+            "file_size_bytes": 1,
+            "dex_members": [],
+            "native_libraries": [],
+        },
+    )
     manifests = {
         "base.apk": _manifest(package="com.example"),
         "split.apk": _manifest(package="com.other"),
