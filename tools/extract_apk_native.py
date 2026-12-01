@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import stat
 import sys
 import zipfile
 from pathlib import Path
@@ -49,8 +51,8 @@ def extract_native_libraries(
         by_basename[path.name] = path
 
     rows: list[dict[str, Any]] = []
-    created_files: list[Path] = []
-    created_directories: list[Path] = []
+    created_files: list[tuple[Path, int, int]] = []
+    created_directories: list[tuple[Path, int, int]] = []
     total_written = 0
     try:
         for apk_name in sorted({row["apk"] for row in report["libraries"]}):
@@ -68,7 +70,8 @@ def extract_native_libraries(
                     apk_dir = root / apk_name
                     if not apk_dir.exists():
                         apk_dir.mkdir()
-                        created_directories.append(apk_dir)
+                        info = apk_dir.lstat()
+                        created_directories.append((apk_dir, info.st_dev, info.st_ino))
                     elif apk_dir.is_symlink() or not apk_dir.is_dir():
                         raise ValueError("native extraction path is not a regular directory")
                     if apk_dir.is_symlink() or not apk_dir.resolve().is_relative_to(root_resolved):
@@ -78,7 +81,8 @@ def extract_native_libraries(
                     target_dir = apk_dir / abi
                     if not target_dir.exists():
                         target_dir.mkdir()
-                        created_directories.append(target_dir)
+                        info = target_dir.lstat()
+                        created_directories.append((target_dir, info.st_dev, info.st_ino))
                     elif target_dir.is_symlink() or not target_dir.is_dir():
                         raise ValueError("native extraction path is not a regular directory")
                     if (
@@ -94,7 +98,8 @@ def extract_native_libraries(
                     try:
                         with archive.open(item["entry"], "r") as source:
                             with target.open("xb") as sink:
-                                created_files.append(target)
+                                info = os.fstat(sink.fileno())
+                                created_files.append((target, info.st_dev, info.st_ino))
                                 while True:
                                     chunk = source.read(1024 * 1024)
                                     if not chunk:
@@ -114,7 +119,6 @@ def extract_native_libraries(
                                 "extracted native member failed size or SHA-256 verification"
                             )
                     except Exception:
-                        target.unlink(missing_ok=True)
                         raise
                     rows.append({
                         "apk": apk_name,
@@ -136,21 +140,34 @@ def extract_native_libraries(
         }
         manifest = root / "manifest.json"
         with manifest.open("x", encoding="utf-8") as stream:
-            created_files.append(manifest)
+            info = os.fstat(stream.fileno())
+            created_files.append((manifest, info.st_dev, info.st_ino))
             json.dump(result, stream, indent=2, sort_keys=True)
             stream.write("\n")
         return result
     except Exception:
         # Remove only paths created by this invocation. Never recursively delete
         # files that another process may have placed in the caller-owned output.
-        for path in reversed(created_files):
+        for path, device, inode in reversed(created_files):
             try:
-                path.unlink(missing_ok=True)
+                info = path.lstat()
+                if (
+                    info.st_dev == device
+                    and info.st_ino == inode
+                    and stat.S_ISREG(info.st_mode)
+                ):
+                    path.unlink()
             except OSError:
                 pass
-        for path in reversed(created_directories):
+        for path, device, inode in reversed(created_directories):
             try:
-                path.rmdir()
+                info = path.lstat()
+                if (
+                    info.st_dev == device
+                    and info.st_ino == inode
+                    and stat.S_ISDIR(info.st_mode)
+                ):
+                    path.rmdir()
             except OSError:
                 pass
         raise
