@@ -365,3 +365,11 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 - The Go pclntab CLI bounded the number of bytes read but used `Path.open`, which followed leaf symlinks and could block indefinitely when given a FIFO or other special file.
 - The CLI now opens with no-follow/nonblocking flags where available, requires a regular file, enforces the size cap before reading, and verifies the opened file's device/inode/size/timestamps before and after the bounded read.
 - Added symlink and FIFO regression tests. Tests authored, not run; platforms without `O_NOFOLLOW` retain the documented pre-open symlink-check race limitation.
+
+
+### AL. Standard proxy share-link import — 2026-12-01
+
+- Added parsers for VLESS, AEAD-era VMess, Trojan and Shadowsocks URIs, including VLESS REALITY, TLS, WebSocket, gRPC and XHTTP fields, VMess Base64 JSON, SIP002/legacy Shadowsocks forms, and duplicate-query/unsupported transport rejection.
+- Added Xray-core v26.11.9 outbound generation using its simplified address/port/id/password/method schema, and wrapped each imported node in the project's dual-stack Wintun TUN configuration with a proxy routing rule.
+- The UI can import one share URI, create a corresponding XRAY profile, and save the complete config through the existing DPAPI-encrypted Xray config store. Profile metadata contains only name, protocol, host and port.
+- Added parser/conversion tests for all four protocols and UI import coverage. Tests and Xray runtime validation have not been executed in this session; no endpoint success is claimed.
