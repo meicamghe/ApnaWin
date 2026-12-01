@@ -448,3 +448,22 @@ def test_import_profiles_dialog_cancellation_is_noop(tmp_path, qapp, monkeypatch
     assert window.profiles == [existing]
     assert destination.read_bytes() == original
     window.close()
+
+
+
+def test_ssh_profile_enables_connect_but_other_transports_do_not(tmp_path, qapp):
+    profiles = [
+        ConnectionProfile("Web", Transport.XRAY, "web.example.test", 443),
+        ConnectionProfile("Shell", Transport.SSH, "ssh.example.test", 22),
+    ]
+    save_profiles(tmp_path / "profiles.json", profiles)
+    window = MainWindow(profiles_path=tmp_path / "profiles.json")
+
+    window.profile_list.setCurrentRow(0)
+    assert window.connect_button.isEnabled() is False
+
+    window.profile_list.setCurrentRow(1)
+    assert window.connect_button.isEnabled() is True
+    assert window.connect_button.text() == "Connect"
+    assert "SOCKS5" in window.connect_button.toolTip()
+    window.close()
