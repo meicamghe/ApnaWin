@@ -541,6 +541,8 @@ def inspect_apk_dex(
 ) -> dict[str, Any]:
     """Return DEX file counts and candidate VPN/network class names."""
     path = Path(apk_path)
+    if path.is_symlink():
+        raise ValueError("APK symbolic links are not accepted")
     if not path.is_file():
         raise ValueError("APK path must refer to an existing regular file")
     if (
