@@ -245,7 +245,7 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
             })
 
     control_flow_boundary = re.compile(
-        r"(?:if-[a-z-]+|goto(?:/16|/32)?|packed-switch|sparse-switch)\\b"
+        r"(?:if-[a-z-]+|goto(?:/16|/32)?|packed-switch|sparse-switch)\b"
     )
     for line in output.splitlines():
         if len(line) > 16_384:
