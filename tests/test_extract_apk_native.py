@@ -119,6 +119,9 @@ def test_failure_cleanup_preserves_unowned_files_added_during_extraction(tmp_pat
     def inject_foreign_file(archive, name, *args, **kwargs):
         calls["count"] += 1
         if calls["count"] == 2:
+            replaced = output / "base.apk/arm64-v8a/libfirst.so"
+            replaced.unlink()
+            replaced.write_text("replacement", encoding="utf-8")
             (output / "foreign.txt").write_text("leave me", encoding="utf-8")
             raise OSError("injected extraction failure")
         return original_open(archive, name, *args, **kwargs)
@@ -128,4 +131,4 @@ def test_failure_cleanup_preserves_unowned_files_added_during_extraction(tmp_pat
         extract_apk_native.extract_native_libraries([apk], output)
 
     assert (output / "foreign.txt").read_text(encoding="utf-8") == "leave me"
-    assert not (output / "base.apk/arm64-v8a/libfirst.so").exists()
+    assert (output / "base.apk/arm64-v8a/libfirst.so").read_text(encoding="utf-8") == "replacement"
