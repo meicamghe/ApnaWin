@@ -143,3 +143,16 @@ def test_inventory_open_blocks_symlink_swap_after_preflight(tmp_path, monkeypatc
     monkeypatch.setattr(Path, "is_symlink", hide_leaf_link)
     with pytest.raises(ValueError, match="non-symlink regular file"):
         inventory_apk_native.inventory_native_libraries([link])
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_inventory_rejects_fifo_apk_without_blocking(tmp_path):
+    import os
+
+    fifo = tmp_path / "not-an-apk.fifo"
+    os.mkfifo(fifo)
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        inventory_apk_native.inventory_native_libraries([fifo])
