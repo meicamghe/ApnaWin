@@ -1,5 +1,6 @@
 """Native desktop shell with SSH SOCKS5 and elevated Xray TUN connection modes."""
 
+import json
 import sys
 from html import escape
 from pathlib import Path
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QInputDialog,
     QLineEdit,
     QListWidget,
     QMainWindow,
@@ -239,6 +241,8 @@ class MainWindow(QMainWindow):
         self.import_xray_config_button = QPushButton("Import Xray config…")
         self.import_xray_config_button.clicked.connect(self._import_xray_config)
         self.import_xray_config_button.setEnabled(False)
+        self.import_share_link_button = QPushButton("Import share link…")
+        self.import_share_link_button.clicked.connect(self._import_share_link)
         self.edit_button.setEnabled(False)
         self.remove_button.setEnabled(False)
 
@@ -249,6 +253,7 @@ class MainWindow(QMainWindow):
         profile_actions.addWidget(self.import_button)
         profile_actions.addWidget(self.export_button)
         profile_actions.addWidget(self.import_xray_config_button)
+        profile_actions.addWidget(self.import_share_link_button)
         profile_actions.addStretch(1)
 
         self.connect_button = QPushButton("Connect")
@@ -324,6 +329,7 @@ class MainWindow(QMainWindow):
         self.remove_button.setEnabled(editable)
         if not selected:
             self.import_xray_config_button.setEnabled(False)
+            self.import_share_link_button.setEnabled(self.profile_storage_writable)
             connected = self.ssh_engine is not None or self.xray_process is not None
             self.connect_button.setEnabled(connected)
             self.connect_button.setText("Disconnect" if connected else "Connect")
@@ -345,6 +351,7 @@ class MainWindow(QMainWindow):
             and config_store_ok
             and profile.transport == Transport.XRAY
         )
+        self.import_share_link_button.setEnabled(self.profile_storage_writable and config_store_ok)
         connected = self.ssh_engine is not None or self.xray_process is not None
         connecting = self.ssh_worker is not None or self.xray_worker is not None
         can_connect = (
@@ -632,6 +639,48 @@ class MainWindow(QMainWindow):
         if self._save_profiles(updated):
             self._refresh_profiles(len(updated) - 1)
             self.status_label.setText(f"Imported {len(imported)} profile(s).")
+
+    def _import_share_link(self) -> None:
+        if not self.profile_storage_writable:
+            return
+        raw, accepted = QInputDialog.getMultiLineText(
+            self,
+            "Import proxy share link",
+            "Paste one VLESS, VMess, Trojan or Shadowsocks share link:",
+        )
+        if not accepted:
+            return
+        try:
+            link = parse_share_link(raw)
+            config = build_xray_tun_config(link)
+            base_name = link.name
+            name = base_name
+            suffix = 2
+            existing_names = {profile.name.casefold() for profile in self.profiles}
+            while name.casefold() in existing_names:
+                name = f"{base_name} ({suffix})"
+                suffix += 1
+            profile = ConnectionProfile(
+                name=name,
+                transport=Transport.XRAY,
+                endpoint_host=link.server,
+                endpoint_port=link.port,
+            )
+            config_bytes = (
+                json.dumps(config, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            ).encode("utf-8")
+            self.xray_config_store.save(name, config_bytes)
+            updated = [*self.profiles, profile]
+            if not self._save_profiles(updated):
+                self.xray_config_store.remove(name)
+                return
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            QMessageBox.warning(self, "Could not import share link", str(exc))
+            return
+        self._refresh_profiles(len(self.profiles) - 1)
+        self.status_label.setText(
+            f"Imported {link.protocol.upper()} profile. Press Connect to start the Xray TUN."
+        )
 
     def _import_xray_config(self) -> None:
         """Import a full-tunnel Xray JSON config and encrypt it with current-user DPAPI."""
