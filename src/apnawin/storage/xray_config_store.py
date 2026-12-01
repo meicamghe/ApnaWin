@@ -19,6 +19,7 @@ from apnawin.storage._safe_file import read_regular_file
 
 from apnawin.engines.xray_process import (
     MAX_XRAY_CONFIG_BYTES,
+    _check_json_nesting_depth,
     _reject_json_constant,
     _unique_json_object,
     inspect_tun_inbound,
@@ -145,6 +146,7 @@ def _validate_config(config_bytes: bytes) -> bytes:
         raise ValueError("Xray config is empty or exceeds the configured size limit")
     try:
         text = config_bytes.decode("utf-8")
+        _check_json_nesting_depth(text)
         config = json.loads(
             text,
             object_pairs_hook=_unique_json_object,
@@ -154,6 +156,8 @@ def _validate_config(config_bytes: bytes) -> bytes:
         raise ValueError("Xray config must be valid UTF-8") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid Xray config JSON: {exc.msg}") from exc
+    except RecursionError as exc:
+        raise ValueError("Xray config JSON nesting is too deep") from exc
     if not isinstance(config, dict):
         raise ValueError("Xray config must be a JSON object")
     inspect_tun_inbound(config)
