@@ -2,10 +2,35 @@
 from __future__ import annotations
 
 import math
+import os
+import signal
 import subprocess
 import threading
+import time
 
 _MAX_TIMEOUT_SECONDS = 30.0
+
+
+def _terminate_process_tree(process: subprocess.Popen[bytes]) -> None:
+    """Terminate the process group created for this analyzer invocation."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+            return
+        except ProcessLookupError:
+            return
+        except OSError:
+            pass
+    elif os.name == "nt":
+        try:
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+            return
+        except (OSError, ValueError, AttributeError):
+            pass
+    try:
+        process.kill()
+    except OSError:
+        pass
 
 
 def run_apkanalyzer(
@@ -35,6 +60,8 @@ def run_apkanalyzer(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             shell=False,
+            start_new_session=(os.name == "posix"),
+            creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
         )
     except OSError as exc:
         raise RuntimeError("apkanalyzer could not be started") from exc
@@ -61,10 +88,7 @@ def run_apkanalyzer(
                         total_output_bytes += len(chunk)
                         exceeded = False
                 if exceeded:
-                    try:
-                        process.kill()
-                    except OSError:
-                        pass
+                    _terminate_process_tree(process)
                     return
         finally:
             stream.close()
@@ -76,19 +100,23 @@ def run_apkanalyzer(
     for reader in readers:
         reader.start()
 
+    deadline = time.monotonic() + timeout
     try:
         process.wait(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
-        try:
-            process.kill()
-        except OSError:
-            pass
+        _terminate_process_tree(process)
         process.wait()
         for reader in readers:
             reader.join()
         raise RuntimeError(timeout_message) from exc
     for reader in readers:
-        reader.join()
+        reader.join(timeout=max(0.0, deadline - time.monotonic()))
+    if any(reader.is_alive() for reader in readers):
+        # A child process may have inherited stdout/stderr and kept a pipe
+        # open after the direct analyzer process exited. Bound this drain too.
+        _terminate_process_tree(process)
+        for reader in readers:
+            reader.join()
 
     if overflow.is_set():
         raise RuntimeError(output_limit_message)
