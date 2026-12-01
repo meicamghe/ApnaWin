@@ -10,6 +10,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from apnawin.storage._safe_file import read_regular_file
+
 from apnawin.domain.remote_catalog import (
     MAX_REMOTE_CATALOG_BYTES,
     RemoteCatalog,
@@ -51,10 +53,12 @@ class RemoteCatalogStore:
     def load(self) -> RemoteCatalog | None:
         """Load and revalidate the cache; return None only when it is absent."""
         try:
-            with self.path.open("rb") as stream:
-                document = stream.read(MAX_REMOTE_CATALOG_BYTES + 1)
+            document = read_regular_file(
+                self.path,
+                MAX_REMOTE_CATALOG_BYTES,
+                unsafe_message="Cached remote catalog must be a non-symlink regular file",
+                oversized_message="Cached remote catalog exceeds the document-size limit",
+            )
         except FileNotFoundError:
             return None
-        if len(document) > MAX_REMOTE_CATALOG_BYTES:
-            raise ValueError("Cached remote catalog exceeds the document-size limit")
         return parse_remote_catalog(document)
