@@ -1011,3 +1011,19 @@ def test_dex_inspection_rejects_unrepresentable_aggregate_deadline(tmp_path, mon
     monkeypatch.setattr(apk_dex.shutil, "which", lambda _: pytest.fail("tool lookup must not run"))
     with pytest.raises(ValueError, match="finite monotonic timestamp"):
         apk_dex.inspect_apk_dex(apk, deadline=10**10000)
+
+
+def test_dex_inspection_rejects_symlink_apk_before_tool_lookup(tmp_path, monkeypatch):
+    target = tmp_path / "real.apk"
+    target.write_bytes(b"placeholder")
+    link = tmp_path / "linked.apk"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    monkeypatch.setattr(
+        apk_dex.shutil, "which",
+        lambda _: pytest.fail("symlink APK must be rejected before tool lookup"),
+    )
+    with pytest.raises(ValueError, match="symbolic links are not accepted"):
+        apk_dex.inspect_apk_dex(link)
