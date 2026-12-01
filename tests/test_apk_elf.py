@@ -1480,3 +1480,41 @@ def test_native_library_inspection_rejects_fifo_without_blocking(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(ValueError, match="regular file"):
         inspect_apk_native_libraries(fifo, [])
+
+
+def test_native_library_inspection_rejects_duplicate_zip_member_names(tmp_path):
+    import warnings
+
+    apk = tmp_path / "duplicate-native.apk"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        with zipfile.ZipFile(apk, "w") as archive:
+            archive.writestr("lib/arm64-v8a/libengine.so", b"first")
+            archive.writestr("lib/arm64-v8a/libengine.so", b"second")
+
+    with pytest.raises(ValueError, match="duplicate ZIP entry names"):
+        inspect_apk_native_libraries(
+            apk,
+            [{"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": 6}],
+        )
+
+
+@pytest.mark.parametrize(
+    "abi,library",
+    [
+        ("../escape", "libengine.so"),
+        ("arm64-v8a", "../libengine.so"),
+        ("arm64-v8a", "engine.so"),
+        ("arm64-v8a", "libengine.so/child"),
+    ],
+)
+def test_native_library_inspection_rejects_unsafe_inventory_member_names(tmp_path, abi, library):
+    apk = tmp_path / "safe-native.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("lib/arm64-v8a/libengine.so", b"not-an-elf")
+
+    with pytest.raises(ValueError, match="unsafe member name"):
+        inspect_apk_native_libraries(
+            apk,
+            [{"abi": abi, "library_name": library, "file_size_bytes": 10}],
+        )
