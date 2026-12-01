@@ -223,3 +223,11 @@ A source-tree audit found a documentation/source mismatch:
 - Added regression tests asserting rejection occurs before executable lookup.
 - This is a preflight path check for external apkanalyzer invocation. Unlike the in-process ZIP readers that use O_NOFOLLOW where available, it does not eliminate a concurrent symlink-swap race between preflight and subprocess open. A future stronger design would need descriptor-based handoff supported by the subprocess runner and target platforms.
 - Tests remain unexecuted.
+
+
+### T. Manifest XML structural bounds — 2026-12-01
+
+- Static parser review found that manifest output was byte-capped and rejected DTD/entity declarations, but did not bound XML nesting depth or total element count before constructing the ElementTree.
+- Added a streaming preflight pass capped at 64 nested elements and 10,000 total elements. Completed nodes are cleared during this pass; the allowlisted metadata parser then builds its bounded tree.
+- Parser errors and recursion failures are normalized to a safe ValueError. Regression tests cover depth and element-count limits.
+- Tests remain unexecuted.
