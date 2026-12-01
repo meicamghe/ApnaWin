@@ -244,9 +244,24 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
                 "dynamic_dex_loader_types": sorted(current["dynamic_dex_loader_types"]),
             })
 
+    control_flow_boundary = re.compile(
+        r"(?:if-[a-z-]+|goto(?:/16|/32)?|packed-switch|sparse-switch)\\b"
+    )
     for line in output.splitlines():
         if len(line) > 16_384:
             raise ValueError("DEX class code contains an oversized line")
+        stripped = line.strip()
+        # This is a linear, bounded scanner rather than a CFG/data-flow engine.
+        # Drop register facts at branch instructions and labels so a constant
+        # from one basic block cannot be attributed to an invoke in another.
+        if current is not None and (
+            stripped.startswith(":") or control_flow_boundary.match(stripped)
+        ):
+            current["string_registers"].clear()
+            current["string_array_registers"].clear()
+            current["string_array_write_counts"].clear()
+            current["pending_string_array"] = None
+            continue
         if line.startswith(".method "):
             finish()
             method_ordinal += 1
