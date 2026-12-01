@@ -219,3 +219,24 @@ def test_rejects_pt_load_virtual_address_overflow():
     struct.pack_into("<Q", data, 64 + 16, 0xFFFFFFFFFFFFFFF0)
     with pytest.raises(ValueError, match="virtual range overflows"):
         pclntab._ElfImage(bytes(data))
+
+
+def test_read_elf_file_rejects_symlink(tmp_path):
+    target = tmp_path / "target.elf"
+    target.write_bytes(b"ELF")
+    link = tmp_path / "linked.elf"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        pclntab.read_elf_file(link)
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="host lacks FIFO support")
+def test_read_elf_file_rejects_fifo_without_blocking(tmp_path):
+    import os
+    path = tmp_path / "pipe.elf"
+    os.mkfifo(path)
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        pclntab.read_elf_file(path)
