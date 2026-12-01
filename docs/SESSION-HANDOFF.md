@@ -733,3 +733,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - SSH test expansion: added a local real-Paramiko server integration test covering password authentication, TOFU host-key persistence, SOCKS5 CONNECT and TCP echo data relay. Added retry coverage for disconnect cleanup failure and kept SOCKS relays alive while idle. Tests remain unexecuted.
 
 - Follow-up: SSH transport keepalive is set to 30 seconds; SOCKS relay uses blocking readiness waits instead of closing idle streams after a fixed timeout. The fake transport test asserts keepalive configuration. Tests not run.
+
+- Follow-up: Xray profiles with an imported TUN config now enable Connect. The UI launches the existing elevated helper asynchronously, waits for its readiness result (TUN plus stable IPv4/IPv6 routes and configured DNS), and supports Disconnect/close cleanup. Profiles without an imported Xray config remain non-connectable. UI gating regression added; tests and Windows acceptance have not been run.
