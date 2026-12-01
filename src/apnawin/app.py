@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from apnawin.domain.profile import ConnectionProfile, Transport
 from apnawin.engines.ssh_forward import SSHForwardEngine
 from apnawin.engines.xray_process import MAX_XRAY_CONFIG_BYTES
+from apnawin.services.share_links import build_xray_tun_config, parse_share_link
 from apnawin.services.elevated_xray import ElevatedXrayProcess, program_files_helper_path
 from apnawin.storage.profile_store import load_profiles, save_profiles
 from apnawin.storage.xray_config_store import XrayConfigStore
