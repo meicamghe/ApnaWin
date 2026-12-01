@@ -150,3 +150,32 @@ def test_store_rejects_non_integer_format_version(tmp_path):
     store = XrayConfigStore(path, protect=protect, unprotect=unprotect)
     with pytest.raises(ValueError, match="invalid schema"):
         store.has_config("Office")
+
+
+def test_xray_config_store_rejects_symlinked_store_on_read(tmp_path):
+    target = tmp_path / "target.json"
+    target.write_text('{"format_version":1,"configs":{}}', encoding="utf-8")
+    link = tmp_path / "xray-link.json"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    protect, unprotect = fake_crypto()
+    store = XrayConfigStore(link, protect=protect, unprotect=unprotect)
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        store.has_config("Office")
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_xray_config_store_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    fifo = tmp_path / "xray-configs.fifo"
+    os.mkfifo(fifo)
+    protect, unprotect = fake_crypto()
+    store = XrayConfigStore(fifo, protect=protect, unprotect=unprotect)
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        store.has_config("Office")
