@@ -49,6 +49,8 @@ def extract_native_libraries(
         by_basename[path.name] = path
 
     rows: list[dict[str, Any]] = []
+    created_files: list[Path] = []
+    created_directories: list[Path] = []
     total_written = 0
     try:
         for apk_name in sorted({row["apk"] for row in report["libraries"]}):
@@ -64,13 +66,21 @@ def extract_native_libraries(
                     ):
                         raise ValueError("native member path contains an unsafe component")
                     apk_dir = root / apk_name
-                    apk_dir.mkdir(parents=True, exist_ok=True)
+                    if not apk_dir.exists():
+                        apk_dir.mkdir()
+                        created_directories.append(apk_dir)
+                    elif apk_dir.is_symlink() or not apk_dir.is_dir():
+                        raise ValueError("native extraction path is not a regular directory")
                     if apk_dir.is_symlink() or not apk_dir.resolve().is_relative_to(root_resolved):
                         raise ValueError(
                             "native extraction path contains a symlink or escapes output"
                         )
                     target_dir = apk_dir / abi
-                    target_dir.mkdir(parents=True, exist_ok=True)
+                    if not target_dir.exists():
+                        target_dir.mkdir()
+                        created_directories.append(target_dir)
+                    elif target_dir.is_symlink() or not target_dir.is_dir():
+                        raise ValueError("native extraction path is not a regular directory")
                     if (
                         target_dir.is_symlink()
                         or not target_dir.resolve().is_relative_to(root_resolved)
@@ -82,21 +92,23 @@ def extract_native_libraries(
                     digest = hashlib.sha256()
                     written = 0
                     try:
-                        with archive.open(item["entry"], "r") as source, target.open("xb") as sink:
-                            while True:
-                                chunk = source.read(1024 * 1024)
-                                if not chunk:
-                                    break
-                                written += len(chunk)
-                                total_written += len(chunk)
-                                if written > _MAX_NATIVE_MEMBER_BYTES:
-                                    raise ValueError("native member expanded beyond the size limit")
-                                if total_written > _MAX_TOTAL_NATIVE_BYTES:
-                                    raise ValueError(
-                                        "native members exceed the aggregate extraction limit"
-                                    )
-                                digest.update(chunk)
-                                sink.write(chunk)
+                        with archive.open(item["entry"], "r") as source:
+                            with target.open("xb") as sink:
+                                created_files.append(target)
+                                while True:
+                                    chunk = source.read(1024 * 1024)
+                                    if not chunk:
+                                        break
+                                    written += len(chunk)
+                                    total_written += len(chunk)
+                                    if written > _MAX_NATIVE_MEMBER_BYTES:
+                                        raise ValueError("native member expanded beyond the size limit")
+                                    if total_written > _MAX_TOTAL_NATIVE_BYTES:
+                                        raise ValueError(
+                                            "native members exceed the aggregate extraction limit"
+                                        )
+                                    digest.update(chunk)
+                                    sink.write(chunk)
                         if written != item["size_bytes"] or digest.hexdigest() != item["sha256"]:
                             raise ValueError(
                                 "extracted native member failed size or SHA-256 verification"
@@ -124,17 +136,23 @@ def extract_native_libraries(
         }
         manifest = root / "manifest.json"
         with manifest.open("x", encoding="utf-8") as stream:
+            created_files.append(manifest)
             json.dump(result, stream, indent=2, sort_keys=True)
             stream.write("\n")
         return result
     except Exception:
-        # Keep no partial native artifacts that could be mistaken for a complete extraction.
-        for child in list(root.iterdir()):
-            if child.is_dir() and not child.is_symlink():
-                import shutil
-                shutil.rmtree(child, ignore_errors=True)
-            elif child.is_file() and not child.is_symlink():
-                child.unlink(missing_ok=True)
+        # Remove only paths created by this invocation. Never recursively delete
+        # files that another process may have placed in the caller-owned output.
+        for path in reversed(created_files):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        for path in reversed(created_directories):
+            try:
+                path.rmdir()
+            except OSError:
+                pass
         raise
 
 
