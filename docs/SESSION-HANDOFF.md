@@ -738,3 +738,5 @@ Validation status: source and test files were re-fetched from the branch and key
 
 
 - Parallel protocol work: added standard VLESS, VMess-AEAD, Trojan and Shadowsocks share-link parsing and conversion to Xray-core v26.11.9 outbound JSON; generated strict dual-stack Wintun TUN configs; added a UI import action that stores configs via the existing DPAPI store and keeps secrets out of profile metadata. Tests authored, not run; live provider compatibility remains unverified.
+
+- Windows relay compatibility: replaced `select()` over Paramiko channels with two directional copy threads and TCP half-close handling; this is required because Windows `select()` cannot wait on non-socket channel descriptors. The local real-SSH integration fixture uses the same cross-platform relay pattern.
