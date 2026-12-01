@@ -45,7 +45,7 @@ jobs:
       - name: Run full test suite on native Windows
         run: python -m pytest -q
       - name: Build Windows desktop application
-        run: python -m PyInstaller --noconfirm --clean --windowed --name ApnaWin --paths src src/apnawin/__main__.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --collect-all paramiko --collect-all cryptography --name ApnaWin --paths src src/apnawin/__main__.py
       - name: Build elevated Xray helper
         shell: pwsh
         run: |
