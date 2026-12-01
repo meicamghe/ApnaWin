@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import lzma
 import os
+import stat
 import struct
 import zipfile
 import zlib
@@ -12,6 +13,7 @@ from typing import Any
 
 _MAX_ELF_BYTES = 64 * 1024 * 1024
 _MAX_TOTAL_ELF_BYTES = 256 * 1024 * 1024
+_MAX_APK_FILE_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_ANALYZED_LIBRARIES = 256
 _MAX_SECTION_HEADERS = 4096
 _MAX_PROGRAM_HEADERS = 4096
@@ -637,12 +639,17 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
     try:
         if path.is_symlink():
             raise ValueError("APK symbolic links are not accepted")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         descriptor = os.open(path, flags)
         stream = os.fdopen(descriptor, "rb")
     except OSError as exc:
         raise ValueError("APK path must refer to an existing regular file") from exc
     with stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("APK path must refer to an existing regular file")
+        if before.st_size > _MAX_APK_FILE_BYTES:
+            raise ValueError("APK file exceeds the native inspection size limit")
         try:
             archive = zipfile.ZipFile(stream)
         except (OSError, zipfile.BadZipFile) as exc:
@@ -688,6 +695,11 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                 except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile, EOFError, zlib.error, lzma.LZMAError):
                     results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                     skipped += 1
+        after = os.fstat(stream.fileno())
+        snapshot_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+        snapshot_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+        if snapshot_before != snapshot_after:
+            raise ValueError("APK file changed while native libraries were being inspected")
     return {
         "libraries": results,
         "libraries_inspected": sum(item.get("inspection_status") in ("complete", "no_dynamic_symbol_table") for item in results),
