@@ -122,6 +122,11 @@ def _expected_helper_path() -> Path:
     return Path(program_files) / "ApnaWin" / "ApnaWinElevator.exe"
 
 
+def program_files_helper_path() -> Path:
+    """Return the canonical installed UAC helper path used by the desktop UI."""
+    return _expected_helper_path()
+
+
 def _validate_helper_path(path: str | Path) -> Path:
     raw_helper = Path(path)
     if raw_helper.is_symlink():
