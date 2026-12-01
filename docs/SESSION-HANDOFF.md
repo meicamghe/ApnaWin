@@ -668,3 +668,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: Xray config parsing now enforces a 64-level lexical JSON nesting cap in both XrayProcessRunner._read_config and XrayConfigStore._validate_config; RecursionError is normalized. The runner config file is read through the shared bounded no-follow/nonblocking descriptor helper. Added deep-nesting, symlink, and FIFO tests; not run.
 
 - 2026-12-01 follow-up: profile_store now rejects JSON nesting deeper than 32 before json.loads; XrayConfigStore applies the same 32-level cap to its encrypted index metadata. Regression tests added for both; not run.
+
+- 2026-12-01 follow-up: DEX linkage evidence scanning now clears tracked string and String[] register facts at smali branch instructions and labels. The scanner remains intentionally linear and does not build a control-flow graph; discarding facts at block boundaries prevents a literal observed in one basic block from being correlated with a loader/process invocation in another. Added regression fixtures for System.load and ProcessBuilder cross-branch false correlations. Tests not run.
