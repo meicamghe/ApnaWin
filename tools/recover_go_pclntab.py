@@ -21,6 +21,7 @@ _MAX_FUNCTION_SYMBOLS = 250_000
 _MAX_SYMBOL_NAME_BYTES = 4096
 _GO_MAGIC = {0xFFFFFFF1, 0xFFFFFFF0, 0xFFFFFFFA, 0xFFFFFFFB}
 _PF_X = 1
+_ADDRESS_SPACE_SIZE = 1 << 64
 
 
 class _ElfImage:
@@ -45,6 +46,8 @@ class _ElfImage:
                 continue
             if p_filesz > p_memsz or p_offset > len(data) or p_filesz > len(data) - p_offset:
                 raise ValueError("ELF PT_LOAD segment is invalid or out of bounds")
+            if p_memsz > _ADDRESS_SPACE_SIZE - p_vaddr:
+                raise ValueError("ELF PT_LOAD virtual range overflows the address space")
             self.loads.append((p_vaddr, p_filesz, p_offset, flags))
         if not self.loads:
             raise ValueError("ELF has no file-backed PT_LOAD segment")
