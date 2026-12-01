@@ -100,3 +100,16 @@ def test_inventory_output_does_not_overwrite_existing_file(tmp_path):
     output.write_text("keep", encoding="utf-8")
     assert inventory_apk_native.main([str(apk), "--output", str(output)]) == 2
     assert output.read_text(encoding="utf-8") == "keep"
+
+
+def test_inventory_rejects_symlink_native_zip_member(tmp_path):
+    import stat
+
+    apk = tmp_path / "symlink.apk"
+    info = zipfile.ZipInfo("lib/arm64-v8a/liblink.so")
+    info.create_system = 3
+    info.external_attr = (stat.S_IFLNK | 0o777) << 16
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr(info, b"target.so")
+    with pytest.raises(ValueError, match="symlinked"):
+        inventory_apk_native.inventory_native_libraries([apk])
