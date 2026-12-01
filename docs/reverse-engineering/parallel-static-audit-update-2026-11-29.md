@@ -242,3 +242,12 @@ A source-tree audit found a documentation/source mismatch:
 - Tests remain unexecuted. Windows process-tree termination remains best-effort because console control events depend on process attachment and target behavior.
 
 - Windows follow-up: the CTRL_BREAK_EVENT path now waits at most 0.5 seconds before falling back to direct-process termination, and stuck pipe-reader joins are capped. Descendant termination remains best-effort on Windows; POSIX process-group termination is the fully covered path.
+
+
+### V. Native APK inventory/extraction no-follow opens — 2026-12-01
+
+- A second input-path review found that the standalone native inventory and extraction tools rejected symlinks during preflight but reopened APKs by pathname with ZipFile. A leaf symlink swap between validation and archive open could therefore redirect the read.
+- Added a shared descriptor-based APK opener: reject leaf symlinks, use O_NOFOLLOW where available, require a regular file, cap APK size at 2 GiB, and compare device/inode/size/mtime/ctime before and after archive processing.
+- Both native inventory and extraction now pass the same opened descriptor to ZipFile rather than reopening the path directly. Extraction still re-verifies every member's size and SHA-256 against the inventory.
+- Added a regression test that hides the initial symlink preflight and verifies O_NOFOLLOW still blocks the subsequent open. Test not run.
+- On hosts without O_NOFOLLOW, the explicit pre-open check remains but cannot eliminate a concurrent leaf-symlink swap race.
