@@ -638,3 +638,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - No Codespaces, CI, Windows build, native binary execution, protected-DEX bypass, PR, merge or main-branch change was performed.
 
 - Added the proposed GoReSym v3.4.1 same-section moduledata-scan patch artifact and a static integrity test. The patch now includes a virtual-address overflow guard and six Go regression fixtures. It remains unapplied to upstream GoReSym and unexecuted.
+
+- Follow-up audit found that the APK-native ZIP path pattern could syntactically admit dot or dot-dot as an ABI component. Inventory now rejects those components and extraction repeats the guard. Fingerprint manifest parsing now uses a bounded read with a sentinel byte instead of a stat-then-unbounded-read sequence. Regression coverage was added for dot components; tests remain unexecuted.
