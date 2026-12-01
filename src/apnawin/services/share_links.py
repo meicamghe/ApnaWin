@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import uuid
 from dataclasses import dataclass, field
 from urllib.parse import parse_qsl, unquote, urlsplit
 
@@ -140,6 +141,9 @@ def _parse_vless(raw: str) -> ParsedShareLink:
     short_id = query.get("sid") or query.get("shortId")
     if security == "reality" and not public_key:
         raise ShareLinkError("VLESS REALITY link is missing its public key (pbk)")
+    service_name = query.get("serviceName") or query.get("service_name") or query.get("path")
+    if network == "grpc" and not service_name:
+        raise ShareLinkError("VLESS gRPC link is missing its serviceName")
     return ParsedShareLink(
         protocol="vless",
         name=name,
@@ -156,7 +160,7 @@ def _parse_vless(raw: str) -> ParsedShareLink:
         short_id=short_id,
         path=query.get("path") or None,
         host=query.get("host") or None,
-        service_name=query.get("serviceName") or query.get("service_name") or None,
+        service_name=service_name or None,
         mode=query.get("mode") or None,
         alpn=alpn,
         allow_insecure=_bool_value(query.get("allowInsecure")),
@@ -174,6 +178,10 @@ def _parse_vmess(raw: str) -> ParsedShareLink:
     user_id = str(document.get("id", "")).strip()
     if not user_id:
         raise ShareLinkError("VMess share link is missing its user ID")
+    try:
+        uuid.UUID(user_id)
+    except ValueError as exc:
+        raise ShareLinkError("VMess user ID must be a UUID") from exc
     try:
         alter_id = int(document.get("aid", document.get("alterId", 0)) or 0)
     except (TypeError, ValueError) as exc:
@@ -200,6 +208,9 @@ def _parse_vmess(raw: str) -> ParsedShareLink:
         alpn = tuple(str(item).strip() for item in alpn_value if str(item).strip())
     else:
         alpn = tuple(item.strip() for item in str(alpn_value).split(",") if item.strip())
+    service_name = str(document.get("serviceName") or document.get("path") or "") or None
+    if network == "grpc" and not service_name:
+        raise ShareLinkError("VMess gRPC link is missing its serviceName")
     host_value = document.get("host") or None
     if isinstance(host_value, list):
         host_value = host_value[0] if host_value else None
@@ -216,7 +227,7 @@ def _parse_vmess(raw: str) -> ParsedShareLink:
         fingerprint=str(document.get("fp") or "") or None,
         path=str(document.get("path") or "") or None,
         host=str(host_value) if host_value else None,
-        service_name=str(document.get("serviceName") or "") or None,
+        service_name=service_name,
         alpn=alpn,
         allow_insecure=_bool_value(str(document.get("allowInsecure", ""))),
     )
@@ -225,6 +236,8 @@ def _parse_vmess(raw: str) -> ParsedShareLink:
 def _parse_trojan(raw: str) -> ParsedShareLink:
     parsed, port = _parsed_url(raw, {"trojan"})
     password = unquote(parsed.username or "")
+    if parsed.password is not None:
+        password += ":" + unquote(parsed.password)
     if not password:
         raise ShareLinkError("Trojan share link is missing its password")
     query = _query_values(parsed.query)
@@ -234,6 +247,9 @@ def _parse_trojan(raw: str) -> ParsedShareLink:
     network = _transport(query.get("type"))
     server, port, name = _endpoint(unquote(parsed.fragment), parsed.hostname, port)
     alpn = tuple(item.strip() for item in query.get("alpn", "").split(",") if item.strip())
+    service_name = query.get("serviceName") or query.get("path")
+    if network == "grpc" and not service_name:
+        raise ShareLinkError("Trojan gRPC link is missing its serviceName")
     return ParsedShareLink(
         protocol="trojan",
         name=name,
@@ -246,7 +262,7 @@ def _parse_trojan(raw: str) -> ParsedShareLink:
         fingerprint=query.get("fp") or None,
         path=query.get("path") or None,
         host=query.get("host") or None,
-        service_name=query.get("serviceName") or None,
+        service_name=service_name or None,
         mode=query.get("mode") or None,
         alpn=alpn,
         allow_insecure=_bool_value(query.get("allowInsecure")),
