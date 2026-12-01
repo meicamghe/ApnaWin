@@ -111,12 +111,14 @@ def run_apkanalyzer(
         raise RuntimeError(timeout_message) from exc
     for reader in readers:
         reader.join(timeout=max(0.0, deadline - time.monotonic()))
-    if any(reader.is_alive() for reader in readers):
+    drain_timed_out = any(reader.is_alive() for reader in readers)
+    if drain_timed_out:
         # A child process may have inherited stdout/stderr and kept a pipe
         # open after the direct analyzer process exited. Bound this drain too.
         _terminate_process_tree(process)
         for reader in readers:
             reader.join()
+        raise RuntimeError(timeout_message)
 
     if overflow.is_set():
         raise RuntimeError(output_limit_message)
