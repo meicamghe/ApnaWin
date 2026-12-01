@@ -713,3 +713,6 @@ Validation status: source and test files were re-fetched from the branch and key
 
 
 - 2026-12-01 native extraction rollback follow-up: failure cleanup now removes only files/directories created by the current extraction and verifies their device/inode identity before unlink/rmdir. This avoids recursively deleting unrelated files that appear in the caller's output directory and avoids unlinking a replacement object at a tracked path. A regression injects a second-member failure while replacing the first extracted file and creating an unrelated file; both replacements must survive. Authored, not run.
+
+
+- 2026-12-01 Go ELF parser follow-up: recover_go_pclntab.py now rejects PT_LOAD virtual ranges whose p_vaddr + p_memsz exceeds the 64-bit ELF address space; a regression covers a near-maximum virtual address. Test authored, not run.
