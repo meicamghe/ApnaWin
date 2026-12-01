@@ -24,7 +24,10 @@ def _terminate_process_tree(process: subprocess.Popen[bytes]) -> None:
     elif os.name == "nt":
         try:
             process.send_signal(signal.CTRL_BREAK_EVENT)
+            process.wait(timeout=0.5)
             return
+        except subprocess.TimeoutExpired:
+            pass
         except (OSError, ValueError, AttributeError):
             pass
     try:
@@ -117,7 +120,9 @@ def run_apkanalyzer(
         # open after the direct analyzer process exited. Bound this drain too.
         _terminate_process_tree(process)
         for reader in readers:
-            reader.join()
+            reader.join(timeout=1.0 if os.name == "nt" else None)
+        if any(reader.is_alive() for reader in readers):
+            raise RuntimeError(timeout_message)
         raise RuntimeError(timeout_message)
 
     if overflow.is_set():
