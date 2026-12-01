@@ -179,3 +179,33 @@ def test_runner_timeout_does_not_wait_for_descendant_that_escaped_process_group(
                 os.kill(int(pid_file.read_text(encoding="ascii")), signal.SIGKILL)
             except (OSError, ValueError):
                 pass
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX process-group behavior")
+def test_runner_returns_when_parent_exits_and_escaped_child_holds_pipe(tmp_path):
+    import os
+    import signal
+    import time
+
+    pid_file = tmp_path / "escaped-child-after-parent.pid"
+    script = (
+        "import subprocess,sys; "
+        "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(10)'],"
+        "start_new_session=True); "
+        "open(sys.argv[1],'w').write(str(child.pid)); "
+        "print('parent-exited')"
+    )
+    started = time.monotonic()
+    try:
+        with pytest.raises(RuntimeError, match="timed out"):
+            run_apkanalyzer(
+                sys.executable, ["-c", script, str(pid_file)], 0.2, 1024,
+                "failed", "timed out", "too large",
+            )
+        assert time.monotonic() - started < 3.0
+    finally:
+        if pid_file.exists():
+            try:
+                os.kill(int(pid_file.read_text(encoding="ascii")), signal.SIGKILL)
+            except (OSError, ValueError):
+                pass
