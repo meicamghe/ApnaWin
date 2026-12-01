@@ -205,3 +205,16 @@ def test_inventory_rejects_symlink_input_before_reading_target(tmp_path):
         pytest.skip("symlinks unavailable")
     with pytest.raises(ValueError, match="symbolic links are not accepted"):
         inspect_apk(link)
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_inventory_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    fifo = tmp_path / "not-an-apk.fifo"
+    os.mkfifo(fifo)
+    with pytest.raises(ValueError, match="regular file"):
+        inspect_apk(fifo)
