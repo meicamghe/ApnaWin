@@ -76,3 +76,15 @@ def test_rejects_existing_output_manifest_or_nonempty_root(tmp_path):
     with pytest.raises(ValueError, match="must be empty"):
         extract_apk_native.extract_native_libraries([apk], output)
     assert (output / "manifest.json").read_text(encoding="utf-8") == "keep"
+
+
+def test_rejects_symlink_output_directory(tmp_path):
+    apk = tmp_path / "base.apk"
+    _write_apk(apk, [("lib/arm64-v8a/libone.so", b"one")])
+    real_output = tmp_path / "real-output"
+    real_output.mkdir()
+    output_link = tmp_path / "output-link"
+    output_link.symlink_to(real_output, target_is_directory=True)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        extract_apk_native.extract_native_libraries([apk], output_link)
+    assert list(real_output.iterdir()) == []
