@@ -15,6 +15,8 @@ from ctypes import wintypes
 from pathlib import Path
 from typing import Callable
 
+from apnawin.storage._safe_file import read_regular_file
+
 from apnawin.engines.xray_process import (
     MAX_XRAY_CONFIG_BYTES,
     _reject_json_constant,
@@ -173,15 +175,15 @@ class XrayConfigStore:
         self._unprotect = unprotect
 
     def _read_records(self) -> dict[str, str]:
-        if self.path.is_symlink():
-            raise OSError("Encrypted Xray config store must not be a symbolic link")
         try:
-            with self.path.open("rb") as stream:
-                raw = stream.read(_MAX_STORE_BYTES + 1)
+            raw = read_regular_file(
+                self.path,
+                _MAX_STORE_BYTES,
+                unsafe_message="Encrypted Xray config store must be a non-symlink regular file",
+                oversized_message="Encrypted Xray config store exceeds its size limit",
+            )
         except FileNotFoundError:
             return {}
-        if len(raw) > _MAX_STORE_BYTES:
-            raise ValueError("Encrypted Xray config store exceeds its size limit")
         try:
             payload = json.loads(
                 raw.decode("utf-8"),
