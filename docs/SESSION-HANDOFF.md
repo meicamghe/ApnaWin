@@ -677,3 +677,5 @@ Validation status: source and test files were re-fetched from the branch and key
 
 
 - 2026-12-01 DEX linkage regression follow-up: added two focused fixtures proving that a previously observed native-library string is not attributed to a later `System.load` after the same register is overwritten by `const/4` or `move-result-object`. This protects the linear register tracker against stale-value correlations without claiming full CFG/data-flow analysis. Tests are authored but not executed.
+
+- 2026-12-01 DEX register-reuse follow-up: added regression fixtures for an object alias whose destination is subsequently overwritten, and a tracked String[] register reused for a primitive before ProcessBuilder construction. These assert that stale alias/array facts are not attributed to later loader or process calls. Fixtures were re-read from GitHub and their multiline smali literals verified; tests remain unexecuted.
