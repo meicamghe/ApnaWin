@@ -10,7 +10,9 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from apnawin.services.apk_elf import inspect_elf_bytes
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from apnawin.services.apk_elf import inspect_elf_bytes  # noqa: E402
 
 _MAX_APKS = 64
 _MAX_ENTRIES_PER_APK = 100_000
