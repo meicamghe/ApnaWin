@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import lzma
 import os
+import re
 import stat
 import struct
 import zipfile
@@ -15,6 +16,9 @@ _MAX_ELF_BYTES = 64 * 1024 * 1024
 _MAX_TOTAL_ELF_BYTES = 256 * 1024 * 1024
 _MAX_APK_FILE_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_ANALYZED_LIBRARIES = 256
+_MAX_ZIP_ENTRIES = 100_000
+_NATIVE_ABI_COMPONENT = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
+_NATIVE_LIBRARY_COMPONENT = re.compile(r"^lib[A-Za-z0-9_.+-]{1,120}\\.so$")
 _MAX_SECTION_HEADERS = 4096
 _MAX_PROGRAM_HEADERS = 4096
 _MAX_GROUP_WORDS = 65536
@@ -655,19 +659,47 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
         except (OSError, zipfile.BadZipFile) as exc:
             raise ValueError("APK is not a readable ZIP archive") from exc
         with archive:
+            archive_entries = archive.infolist()
+            if len(archive_entries) > _MAX_ZIP_ENTRIES:
+                raise ValueError("APK contains too many ZIP entries for native inspection")
+            member_names = [entry.filename for entry in archive_entries]
+            if len(member_names) != len(set(member_names)):
+                raise ValueError("APK contains duplicate ZIP entry names")
+            members_by_name = {entry.filename: entry for entry in archive_entries}
             for item in libraries:
                 if len(results) >= _MAX_ANALYZED_LIBRARIES:
                     skipped += 1
                     continue
-                name = f"lib/{item['abi']}/{item['library_name']}"
+                if not isinstance(item, dict):
+                    raise ValueError("native library inventory row is invalid")
+                abi = item.get("abi")
+                library_name = item.get("library_name")
+                if (
+                    not isinstance(abi, str) or not _NATIVE_ABI_COMPONENT.fullmatch(abi)
+                    or abi in {".", ".."}
+                    or not isinstance(library_name, str)
+                    or not _NATIVE_LIBRARY_COMPONENT.fullmatch(library_name)
+                ):
+                    raise ValueError("native library inventory row contains an unsafe member name")
+                name = f"lib/{abi}/{library_name}"
                 size = item.get("file_size_bytes")
                 base = {
-                    "abi": item["abi"],
-                    "library_name": item["library_name"],
+                    "abi": abi,
+                    "library_name": library_name,
                     "apk_member": name,
                 }
                 if type(size) is not int or size < 0 or size > _MAX_ELF_BYTES:
                     results.append({**base, "inspection_status": "skipped_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
+                    skipped += 1
+                    continue
+                member_info = members_by_name.get(name)
+                if (
+                    member_info is None
+                    or member_info.is_dir()
+                    or stat.S_ISLNK(member_info.external_attr >> 16)
+                    or member_info.file_size != size
+                ):
+                    results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
                     skipped += 1
                     continue
                 if total_bytes + size > _MAX_TOTAL_ELF_BYTES:
@@ -675,7 +707,7 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                     skipped += 1
                     continue
                 try:
-                    with archive.open(name, "r") as member:
+                    with archive.open(member_info, "r") as member:
                         data = member.read(_MAX_ELF_BYTES + 1)
                     # Account for every byte read, including malformed ELF members.
                     # Otherwise repeated parser failures could bypass the aggregate
