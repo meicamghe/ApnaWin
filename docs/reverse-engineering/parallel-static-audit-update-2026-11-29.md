@@ -311,3 +311,10 @@ This is repository metadata only. The GitHub listing does **not** establish that
 Static review found a stale-fact edge case not covered by the earlier single-register overwrite handling: DEX wide values occupy a register pair. A write to the low register can also overwrite a previously tracked String or String[] fact in the adjacent high register. The linkage scanner now recognizes the bounded set of wide-result/write forms it can safely identify (wide moves/results/constants, wide array/field gets, long/double arithmetic and conversions) and invalidates both destination registers. This prevents a later `System.load` or process-launch call from inheriting stale evidence from the upper half of a wide pair.
 
 Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `move-result-wide`, and an aliased String[] stored in the upper half. Tests are authored but have **not** been executed. The scanner remains a conservative linear smali analyzer, not a complete DEX verifier or control-flow/data-flow engine.
+
+
+### AD. Native ELF archive-member identity hardening — 2026-12-01
+
+- A direct-entry-point review found that native ELF inspection trusted the caller-supplied ABI/library path and reopened ZIP members by name without independently rejecting duplicate archive names. Although the normal APK inventory path rejects duplicates, callers could invoke ELF inspection with a separate or changed APK and an externally supplied inventory, making member selection ambiguous.
+- Native inspection now caps ZIP directory entries, rejects duplicate member names, validates ABI/library path components, checks that the exact member is a regular non-symlink file with the expected uncompressed size, and opens the resolved ZipInfo object rather than performing a second name lookup.
+- Added regression coverage for duplicate ZIP members and unsafe inventory path components. Tests are authored but not executed.
