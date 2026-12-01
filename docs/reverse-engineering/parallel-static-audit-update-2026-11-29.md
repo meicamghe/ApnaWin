@@ -318,3 +318,10 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 - A direct-entry-point review found that native ELF inspection trusted the caller-supplied ABI/library path and reopened ZIP members by name without independently rejecting duplicate archive names. Although the normal APK inventory path rejects duplicates, callers could invoke ELF inspection with a separate or changed APK and an externally supplied inventory, making member selection ambiguous.
 - Native inspection now caps ZIP directory entries, rejects duplicate member names, validates ABI/library path components, checks that the exact member is a regular non-symlink file with the expected uncompressed size, and opens the resolved ZipInfo object rather than performing a second name lookup.
 - Added regression coverage for duplicate ZIP members and unsafe inventory path components. Tests are authored but not executed.
+
+
+### AE. Standalone native inventory special-file parity — 2026-12-01
+
+- Cross-tool review found that apk_elf.inspect_apk_native_libraries rejected ZIP entries whose Unix mode represented a FIFO/device/socket, while the standalone inventory tool rejected symlinks but could still inventory those non-regular member types as if they were ordinary libraries.
+- The standalone inventory now accepts only unspecified ZIP file type or regular-file type, matching the ELF inspection boundary. Added a FIFO ZIP-member regression test.
+- Test is authored but has not been executed.
