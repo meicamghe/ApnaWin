@@ -22,6 +22,9 @@ class FakeTransport:
     def is_authenticated(self):
         return self.authenticated
 
+    def set_keepalive(self, interval):
+        self.keepalive_interval = interval
+
     def open_channel(self, kind, destination, origin, timeout=None):
         assert kind == "direct-tcpip"
         assert destination == ("example.org", 443)
