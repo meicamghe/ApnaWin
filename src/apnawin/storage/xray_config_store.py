@@ -28,6 +28,7 @@ from apnawin.engines.xray_process import (
 
 _FORMAT_VERSION = 1
 _MAX_STORE_BYTES = 24 * 1024 * 1024
+_MAX_STORE_JSON_DEPTH = 32
 _ENTROPY = b"ApnaWin:XrayConfig:DPAPI:v1"
 _CRYPTPROTECT_UI_FORBIDDEN = 0x1
 
@@ -37,6 +38,30 @@ class _DataBlob(ctypes.Structure):
         ("cbData", wintypes.DWORD),
         ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
     ]
+
+
+def _check_store_json_nesting_depth(text: str) -> None:
+    """Bound encrypted-store metadata nesting before the recursive decoder."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == chr(92):
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > _MAX_STORE_JSON_DEPTH:
+                raise ValueError("Encrypted Xray config store exceeds the JSON nesting limit")
+        elif character in "]}":
+            depth -= 1
 
 
 def _make_blob(data: bytes):
@@ -189,8 +214,10 @@ class XrayConfigStore:
         except FileNotFoundError:
             return {}
         try:
+            text = raw.decode("utf-8")
+            _check_store_json_nesting_depth(text)
             payload = json.loads(
-                raw.decode("utf-8"),
+                text,
                 object_pairs_hook=_unique_json_object,
                 parse_constant=_reject_json_constant,
             )
@@ -198,6 +225,8 @@ class XrayConfigStore:
             raise ValueError("Encrypted Xray config store must be valid UTF-8") from exc
         except json.JSONDecodeError as exc:
             raise ValueError(f"Invalid encrypted config store JSON: {exc.msg}") from exc
+        except RecursionError as exc:
+            raise ValueError("Encrypted Xray config store JSON nesting is too deep") from exc
         if (
             not isinstance(payload, dict)
             or set(payload) != {"format_version", "configs"}
