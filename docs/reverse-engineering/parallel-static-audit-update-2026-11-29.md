@@ -332,3 +332,9 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 - The general APK inventory validator already rejected symbolic links but did not reject ZIP entries marked as FIFO/device/socket in Unix external attributes. Such entries are not valid ordinary APK files and could be inconsistently classified by downstream tools.
 - The validator now permits only unspecified, regular-file, or directory ZIP member types; symbolic links retain their specific error. Added a FIFO metadata regression test.
 - Test is authored but has not been executed.
+
+
+### AG. DEX wide-write matcher regression expansion — 2026-12-01
+
+- Expanded the existing stale-register-fact regression parameterization to cover supported wide destination families: const-wide encodings, move-wide encodings, move-result-wide, wide array/instance/static loads, long/double arithmetic including /2addr forms, unary long/double operations, and conversions producing long/double values.
+- These are authored regression cases only; the project test suite has not been run.
