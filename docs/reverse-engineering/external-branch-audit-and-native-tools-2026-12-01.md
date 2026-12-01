@@ -53,7 +53,7 @@ The open draft PR #10 requests a Windows test-package workflow for the SSH branc
 
 The tool limits are explicit: at most 64 APK inputs, 100,000 ZIP entries per APK, 64 MiB per native member, 256 MiB aggregate native data, 4,096 extracted files, 64 MiB per fingerprinted file, 256 MiB aggregate fingerprint data, and a 4 MiB / 32-level JSON manifest.
 
-The tools are implemented and their regression tests are authored. They have not been executed in this session. The APK split set has not been passed through these newly added tools here, so no fresh all-splits inventory or extracted-binary hash result is claimed.
+The tools are implemented and their regression tests are authored. A follow-up static hardening pass also rejects dot and dot-dot ABI path components before extraction and reads the JSON manifest with a bounded sentinel read to close a stat/read growth gap. These changes and their regression fixtures have not been executed in this session. The APK split set has not been passed through these newly added tools here, so no fresh all-splits inventory or extracted-binary hash result is claimed.
 
 ## UDPQ / StarUDP findings retained as evidence, not product mapping
 
@@ -81,7 +81,7 @@ The other proposed recovery path—passing exact stomped-magic candidate metadat
 
 ## Verification and next actions
 
-- GitHub file contents and blob SHAs were fetched after the additions.
+- GitHub file contents and blob SHAs were fetched after the additions and the follow-up path/manifest hardening.
 - The native inventory/extraction/fingerprint tools and tests, plus the GoReSym patch artifact and its static integrity test, are present on the research branch.
 - No pytest, Ruff, Go test, CI, binary extraction, native execution or provider connection was performed.
 - Next offline step: run the inventory against the exact committed base.apk plus every committed split, record per-APK and per-member hashes, then compare the fresh libudpqtwo.so hash with the previously analyzed standalone artifact. Only after exact hash identity is established should the full PCLNTAB recovery and StarUDP source correlation be repeated against that extracted file.
