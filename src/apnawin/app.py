@@ -717,8 +717,7 @@ class MainWindow(QMainWindow):
             )
             return
         self.status_label.setText(
-            f"Xray TUN config imported and encrypted for {profile.name}. "
-            "Connect remains disabled until route/DNS rollback, leak-protection and end-to-end VPN acceptance tests pass."
+            f"Xray TUN config imported and encrypted for {profile.name}. Press Connect to start the tunnel."
         )
         self._show_selected_profile(row)
 
