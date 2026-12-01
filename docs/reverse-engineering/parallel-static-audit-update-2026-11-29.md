@@ -288,3 +288,10 @@ A source-tree audit found a documentation/source mismatch:
 - Routed all three stores through the helper. Missing-file semantics are preserved: profile loading still raises FileNotFoundError, remote-catalog loading still returns None, and Xray config lookup still treats a missing store as empty.
 - Added integrated symlink/FIFO tests for all three stores and helper tests for bounded reads, oversize rejection, missing-file semantics, symlink-swap resistance, and nonblocking FIFO rejection.
 - Tests are authored but not executed. On platforms without O_NOFOLLOW, pre-open symlink checks remain but cannot guarantee atomic no-follow behavior against a concurrent leaf-path swap.
+
+### AA. Xray JSON parser depth and config-file hardening — 2026-12-01
+
+- The Xray runner and encrypted config importer both parsed up to 16 MiB of JSON without a lexical nesting-depth limit. Deeply nested input could escape normal validation through RecursionError.
+- Added a quote/escape-aware lexical nesting preflight with a 64-container limit. Both direct runner config reads and imported Xray config validation apply it before json.loads; RecursionError is also normalized to a controlled validation error.
+- The runner now reads its config through the shared bounded no-follow/nonblocking regular-file helper rather than reopening the path directly.
+- Added tests for excessive nesting in both entry points and symlink/FIFO config-file inputs. Tests not run.
