@@ -274,3 +274,9 @@ A source-tree audit found a documentation/source mismatch:
 - Further timeout audit: the post-parent-exit pipe-drain branch still used an unbounded POSIX reader join after attempting to kill the original process group. A deliberately escaped child can survive that group kill while retaining the pipe. All reader joins in this branch are now capped at one second, and a regression test covers the parent-exited/escaped-child case. Test not run.
 
 - Regression coverage follow-up: added tests that hide the initial Path.is_symlink() result and verify O_NOFOLLOW still rejects symlinked fingerprint manifests and library files; also covered FIFO APK input in the standalone native inventory and symlink output-directory rejection in extraction. Tests not run.
+
+### Y. Go pclntab function-record ordering validation — 2026-12-01
+
+- A parser review found that functab PC-entry offsets were required to increase, but the associated _func record offsets were only checked against the start of the record area. Duplicate or backward function-record offsets could therefore cause two PC entries to reuse the same metadata record.
+- The parser now requires function-record offsets to increase strictly alongside PC-entry offsets. Added a fixture regression that redirects the second entry to the first record and expects rejection.
+- This is a structural consistency check, not new evidence about the target APK's Go runtime. Test not run.
