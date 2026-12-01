@@ -1,7 +1,7 @@
-"""Native desktop shell with local connection-profile management.
+"""Native desktop shell with SSH SOCKS5 forwarding and local profile management.
 
-Tunnel connection remains disabled until the privileged lifecycle, route/DNS
-rollback, leak protection and end-to-end Windows acceptance tests pass.
+Full-tunnel Xray/VPN connection remains disabled pending its Windows route/TUN
+supervisor integration; SSH profiles provide a per-application SOCKS5 proxy.
 """
 
 import sys
@@ -410,7 +410,11 @@ class MainWindow(QMainWindow):
                 pass
             self.ssh_engine = None
         if self.ssh_worker is not None and self.ssh_worker.isRunning():
-            self.ssh_worker.wait(2000)
+            self.ssh_worker.wait(40000)
+            try:
+                self.ssh_worker.engine.disconnect()
+            except Exception:
+                pass
         super().closeEvent(event)
 
     def _add_profile(self) -> None:
