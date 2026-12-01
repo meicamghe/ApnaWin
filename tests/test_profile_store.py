@@ -223,3 +223,11 @@ def test_profile_store_rejects_fifo_without_blocking(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(OSError, match="non-symlink regular file"):
         load_profiles(fifo)
+
+
+def test_profile_store_rejects_excessive_json_nesting(tmp_path):
+    path = tmp_path / "profiles.json"
+    nested = "[" * 40 + "0" + "]" * 40
+    path.write_text('{"format_version":1,"profiles":' + nested + "}", encoding="utf-8")
+    with pytest.raises(ValueError, match="nesting"):
+        load_profiles(path)
