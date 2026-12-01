@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import stat
 import struct
 import sys
 from pathlib import Path
@@ -287,9 +289,31 @@ def recover_go_pclntab(data: bytes, pclntab_va: int, allow_stomped_magic: bool =
 
 
 def read_elf_file(path: Path) -> bytes:
-    """Read at most the configured ELF limit plus one sentinel byte."""
-    with path.open("rb") as stream:
+    """Read one stable, bounded regular ELF file without following leaf links."""
+    if path.is_symlink():
+        raise ValueError("ELF input must be a non-symlink regular file")
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        raise ValueError("ELF input must be a non-symlink regular file") from exc
+    with os.fdopen(descriptor, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("ELF input must be a non-symlink regular file")
+        if before.st_size > _MAX_ELF_BYTES:
+            raise ValueError("ELF file exceeds the allowed size")
         data = stream.read(_MAX_ELF_BYTES + 1)
+        after = os.fstat(stream.fileno())
+        snapshot_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+        snapshot_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+        if snapshot_before != snapshot_after:
+            raise ValueError("ELF input changed while it was being read")
     if len(data) > _MAX_ELF_BYTES:
         raise ValueError("ELF file exceeds the allowed size")
     return data
