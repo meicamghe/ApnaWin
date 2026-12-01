@@ -76,3 +76,5 @@ SSH is complete only when an authorized, reproducible test demonstrates successf
 - Scope: this is a functional standards-based SSH dynamic proxy, not a system-wide Windows TUN/VPN. It does not yet reproduce APNA-specific payload injection or proprietary/non-standard SSH behavior. Real endpoint authentication and traffic tests are still required; tests have been authored but not executed here.
 
 - Added a local end-to-end integration fixture using a real Paramiko SSH server, password authentication, host-key persistence, SOCKS5 CONNECT and TCP echo forwarding. It is authored but has not been run.
+
+- The client transport now sends a 30-second SSH keepalive, and the SOCKS relay remains open across idle periods until either side closes the stream.
