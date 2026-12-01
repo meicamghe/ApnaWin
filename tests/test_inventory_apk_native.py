@@ -113,3 +113,12 @@ def test_inventory_rejects_symlink_native_zip_member(tmp_path):
         archive.writestr(info, b"target.so")
     with pytest.raises(ValueError, match="symlinked"):
         inventory_apk_native.inventory_native_libraries([apk])
+
+
+@pytest.mark.parametrize("abi", [".", ".."])
+def test_inventory_rejects_dot_native_abi_components(tmp_path, abi):
+    apk = tmp_path / "unsafe.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr(f"lib/{abi}/libengine.so", b"native")
+    with pytest.raises(ValueError, match="symlinked|size limit"):
+        inventory_apk_native.inventory_native_libraries([apk])
