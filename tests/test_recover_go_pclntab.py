@@ -233,7 +233,10 @@ def test_read_elf_file_rejects_symlink(tmp_path):
         pclntab.read_elf_file(link)
 
 
-@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="host lacks FIFO support")
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
 def test_read_elf_file_rejects_fifo_without_blocking(tmp_path):
     import os
     path = tmp_path / "pipe.elf"
