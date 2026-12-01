@@ -74,9 +74,15 @@ def inspect_apk(path: str | Path) -> dict[str, Any]:
     """Return minimal non-content APK metadata from one stable open file descriptor."""
     apk_path = Path(path)
     try:
-        stream = apk_path.open("rb")
+        # Reject a symlink before opening and use O_NOFOLLOW where the host
+        # provides it, preventing a leaf-link swap between the check and open.
+        if apk_path.is_symlink():
+            raise OSError("symbolic-link APK inputs are not accepted")
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(apk_path, flags)
+        stream = os.fdopen(descriptor, "rb")
     except OSError as exc:
-        raise ValueError("APK path must refer to an existing regular file") from exc
+        raise ValueError("APK path must refer to an existing non-symlink regular file") from exc
 
     with stream:
         before = os.fstat(stream.fileno())
