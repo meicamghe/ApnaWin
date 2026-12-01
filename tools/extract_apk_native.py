@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from tools.inventory_apk_native import inventory_native_libraries  # noqa: E402
+from tools.inventory_apk_native import _open_apk_stream, inventory_native_libraries  # noqa: E402
 
 _MAX_NATIVE_MEMBER_BYTES = 64 * 1024 * 1024
 _MAX_TOTAL_NATIVE_BYTES = 256 * 1024 * 1024
@@ -52,7 +52,7 @@ def extract_native_libraries(
     total_written = 0
     try:
         for apk_name in sorted({row["apk"] for row in report["libraries"]}):
-            with zipfile.ZipFile(by_basename[apk_name]) as archive:
+            with _open_apk_stream(by_basename[apk_name]) as stream, zipfile.ZipFile(stream) as archive:
                 for item in (row for row in report["libraries"] if row["apk"] == apk_name):
                     abi = item["abi"]
                     library = item["library"]
