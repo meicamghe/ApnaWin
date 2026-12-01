@@ -4,11 +4,11 @@ A native Windows 10/11 desktop client project inspired by the workflow of APNA T
 
 ## Current status
 
-**SSH SOCKS5 and Xray full-tunnel Connect paths are wired into the desktop UI; live provider compatibility and a new Windows build remain to be verified.** The repository includes:
+**SSH SOCKS5 and Xray full-tunnel Connect paths are wired into the desktop UI; VLESS/VMess/Trojan/Shadowsocks share-link import is available; live provider compatibility and a new Windows build remain to be verified.** The repository includes:
 - A native PySide6 desktop application.
 - Add, edit, select and remove connection profiles.
 - Strict local JSON persistence for non-secret profile metadata, with unique same-directory atomic temp files, flush/fsync, duplicate-key/schema validation and duplicate-name rejection.
-- Import of complete Xray TUN JSON configs for XRAY profiles, encrypted at rest with current-user Windows DPAPI; profile metadata exports exclude credentials.
+- Import of complete Xray TUN JSON configs and VLESS/VMess/Trojan/Shadowsocks share links for XRAY profiles, encrypted at rest with current-user Windows DPAPI; profile metadata exports exclude credentials.
 - A dedicated fixed-path UAC helper, a desktop-side Xray tunnel supervisor wrapper, read-only Windows adapter/route/DNS diagnostics, and a Program Files installer script; the helper keeps the desktop at normal integrity and supervises Xray in a Job Object.
 - Strict Xray config parsing that rejects duplicate JSON keys and non-finite constants before execution.
 - A transport-neutral profile model and tunnel-engine contract.
