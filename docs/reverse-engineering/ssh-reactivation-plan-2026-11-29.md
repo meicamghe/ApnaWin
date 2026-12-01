@@ -65,3 +65,12 @@ SSH is complete only when an authorized, reproducible test demonstrates successf
 
 - The identification parser rejects hyphens inside the software-version token and still permits hyphens in optional comments. This matches the RFC 4253 section 4.2 restriction on the software-version token.
 - Synthetic regression added; not executed. This is a standards-parser correction, not evidence of a particular APNA server banner.
+
+
+## First working SSH transport slice — 2026-12-01
+
+- Added `SSHForwardEngine` using Paramiko. It establishes a real authenticated SSH session and exposes dynamic TCP forwarding through a loopback-only SOCKS5 listener (`127.0.0.1`, ephemeral port).
+- Added password, private-key, key-passphrase and agent/default-key inputs in a session-only credentials dialog. Credentials are not added to the profile JSON or exported profile files.
+- The GUI now enables Connect for SSH profiles, runs connection establishment off the UI thread, displays the local SOCKS5 endpoint, and supports disconnect/close cleanup.
+- Added Paramiko as a runtime dependency and synthetic tests for SSH lifecycle, SOCKS5 CONNECT relay and UI profile gating.
+- Scope: this is a functional standards-based SSH dynamic proxy, not a system-wide Windows TUN/VPN. It does not yet reproduce APNA-specific payload injection or proprietary/non-standard SSH behavior. Real endpoint authentication and traffic tests are still required; tests have been authored but not executed here.
