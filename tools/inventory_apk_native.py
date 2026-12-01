@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import stat
 import sys
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +23,33 @@ _MAX_APKS = 64
 _MAX_ENTRIES_PER_APK = 100_000
 _MAX_NATIVE_MEMBER_BYTES = 64 * 1024 * 1024
 _MAX_TOTAL_NATIVE_BYTES = 256 * 1024 * 1024
+_MAX_APK_FILE_BYTES = 2 * 1024 * 1024 * 1024
 _NATIVE_PATH = re.compile(r"^lib/([A-Za-z0-9_.+-]{1,64})/(lib[A-Za-z0-9_.+-]{1,120}\.so)$")
+
+
+
+@contextmanager
+def _open_apk_stream(path: Path):
+    """Open one regular APK without following a leaf symlink and verify stability."""
+    if path.is_symlink():
+        raise ValueError("APK symbolic links are not accepted")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        raise ValueError("APK path must refer to an existing non-symlink regular file") from exc
+    with os.fdopen(descriptor, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("APK path must refer to an existing non-symlink regular file")
+        if before.st_size > _MAX_APK_FILE_BYTES:
+            raise ValueError("APK file exceeds the native inventory size limit")
+        yield stream
+        after = os.fstat(stream.fileno())
+        snapshot_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+        snapshot_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+        if snapshot_before != snapshot_after:
+            raise ValueError("APK file changed while native libraries were being inventoried")
 
 
 def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
@@ -45,7 +73,7 @@ def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     total_bytes = 0
     for raw_path in sorted(input_paths, key=lambda p: p.as_posix()):
-        with zipfile.ZipFile(raw_path) as archive:
+        with _open_apk_stream(raw_path) as stream, zipfile.ZipFile(stream) as archive:
             entries = archive.infolist()
             if len(entries) > _MAX_ENTRIES_PER_APK:
                 raise ValueError("APK contains too many ZIP entries")
