@@ -124,8 +124,8 @@ def _parsed_url(raw: str, schemes: set[str]):
 def _parse_vless(raw: str) -> ParsedShareLink:
     parsed, port = _parsed_url(raw, {"vless"})
     user_id = unquote(parsed.username or "")
-    if not user_id or len(user_id.encode("utf-8")) > 30:
-        raise ShareLinkError("VLESS user ID must contain 1 to 30 UTF-8 bytes")
+    if not user_id or len(user_id.encode("utf-8")) > 128:
+        raise ShareLinkError("VLESS user ID must contain 1 to 128 UTF-8 bytes")
     if parsed.password is not None:
         raise ShareLinkError("VLESS share link must not include a password field")
     query = _query_values(parsed.query)
