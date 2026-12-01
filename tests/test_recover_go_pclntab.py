@@ -204,3 +204,11 @@ def test_rejects_too_many_retained_elf_function_symbols(monkeypatch):
     monkeypatch.setattr(pclntab, "_MAX_FUNCTION_SYMBOLS", 0)
     with pytest.raises(ValueError, match="function symbols exceed"):
         recover_go_pclntab(_fixture_with_zero_text_start(), 0x1000)
+
+
+def test_rejects_non_monotonic_function_record_offsets():
+    data = bytearray(_fixture())
+    # Point the second functab entry at the first _func record.
+    struct.pack_into("<I", data, 0x2CC, 0x14)
+    with pytest.raises(ValueError, match="function-record offsets"):
+        recover_go_pclntab(bytes(data), 0x1000, allow_stomped_magic=True)
