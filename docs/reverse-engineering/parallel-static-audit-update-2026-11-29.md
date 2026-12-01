@@ -358,3 +358,10 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 
 - The Go pclntab ELF reader validated PT_LOAD file offsets and file sizes but did not reject a virtual-address range whose p_vaddr + p_memsz exceeded the 64-bit ELF address space. Python integer arithmetic would not wrap, but such a segment is structurally invalid and could create non-representable mapping bounds.
 - Added an explicit address-space bound before retaining PT_LOAD mappings, with a regression using a near-maximum virtual address. Test authored, not run.
+
+
+### AK. Go ELF CLI input descriptor hardening — 2026-12-01
+
+- The Go pclntab CLI bounded the number of bytes read but used `Path.open`, which followed leaf symlinks and could block indefinitely when given a FIFO or other special file.
+- The CLI now opens with no-follow/nonblocking flags where available, requires a regular file, enforces the size cap before reading, and verifies the opened file's device/inode/size/timestamps before and after the bounded read.
+- Added symlink and FIFO regression tests. Tests authored, not run; platforms without `O_NOFOLLOW` retain the documented pre-open symlink-check race limitation.
