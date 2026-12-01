@@ -124,6 +124,8 @@ def inspect_apk_manifest(
 ) -> dict[str, Any]:
     """Run Android SDK apkanalyzer without a shell and return allowlisted metadata."""
     path = Path(apk_path)
+    if path.is_symlink():
+        raise ValueError("APK symbolic links are not accepted")
     if not path.is_file():
         raise ValueError("APK path must refer to an existing regular file")
     if (
