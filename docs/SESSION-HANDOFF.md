@@ -662,3 +662,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 regression coverage follow-up: fingerprint tests now exercise symlink-swap resistance for both manifest and library descriptors on O_NOFOLLOW hosts. Standalone native inventory has a FIFO nonblocking regression test, and extraction has an output-directory symlink rejection test. Tests not run.
 
 - 2026-12-01 follow-up: tools/recover_go_pclntab.py now requires Go functab function-record offsets to be strictly increasing as well as PC-entry offsets. This rejects duplicate/backward _func record reuse; a regression test was added. Test not run.
+
+- 2026-12-01 follow-up: added src/apnawin/storage/_safe_file.py and routed profile_store, remote_catalog_store, and xray_config_store reads through bounded no-follow/nonblocking descriptor reads with regular-file and snapshot checks. Missing-file behavior is preserved for each store. Added tests/test_safe_file.py plus symlink/FIFO integration tests for all three stores. Tests not run; O_NOFOLLOW portability caveat applies.
