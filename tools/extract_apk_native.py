@@ -10,7 +10,9 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from tools.inventory_apk_native import inventory_native_libraries  # noqa: E402
 
@@ -59,11 +61,18 @@ def extract_native_libraries(
                     apk_dir = root / apk_name
                     apk_dir.mkdir(parents=True, exist_ok=True)
                     if apk_dir.is_symlink() or not apk_dir.resolve().is_relative_to(root_resolved):
-                        raise ValueError("native extraction path contains a symlink or escapes output")
+                        raise ValueError(
+                            "native extraction path contains a symlink or escapes output"
+                        )
                     target_dir = apk_dir / abi
                     target_dir.mkdir(parents=True, exist_ok=True)
-                    if target_dir.is_symlink() or not target_dir.resolve().is_relative_to(root_resolved):
-                        raise ValueError("native extraction path contains a symlink or escapes output")
+                    if (
+                        target_dir.is_symlink()
+                        or not target_dir.resolve().is_relative_to(root_resolved)
+                    ):
+                        raise ValueError(
+                            "native extraction path contains a symlink or escapes output"
+                        )
                     target = target_dir / library
                     digest = hashlib.sha256()
                     written = 0
@@ -78,11 +87,15 @@ def extract_native_libraries(
                                 if written > _MAX_NATIVE_MEMBER_BYTES:
                                     raise ValueError("native member expanded beyond the size limit")
                                 if total_written > _MAX_TOTAL_NATIVE_BYTES:
-                                    raise ValueError("native members exceed the aggregate extraction limit")
+                                    raise ValueError(
+                                        "native members exceed the aggregate extraction limit"
+                                    )
                                 digest.update(chunk)
                                 sink.write(chunk)
                         if written != item["size_bytes"] or digest.hexdigest() != item["sha256"]:
-                            raise ValueError("extracted native member failed size or SHA-256 verification")
+                            raise ValueError(
+                                "extracted native member failed size or SHA-256 verification"
+                            )
                     except Exception:
                         target.unlink(missing_ok=True)
                         raise
