@@ -122,7 +122,9 @@ def run_apkanalyzer(
         # open after the direct analyzer process exited. Bound this drain too.
         _terminate_process_tree(process)
         for reader in readers:
-            reader.join(timeout=1.0 if os.name == "nt" else None)
+            # Even if a child escaped the process group, never let an inherited
+            # pipe keep this call blocked indefinitely.
+            reader.join(timeout=1.0)
         raise RuntimeError(timeout_message)
 
     if overflow.is_set():
