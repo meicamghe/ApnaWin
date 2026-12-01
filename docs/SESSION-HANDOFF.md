@@ -664,3 +664,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: tools/recover_go_pclntab.py now requires Go functab function-record offsets to be strictly increasing as well as PC-entry offsets. This rejects duplicate/backward _func record reuse; a regression test was added. Test not run.
 
 - 2026-12-01 follow-up: added src/apnawin/storage/_safe_file.py and routed profile_store, remote_catalog_store, and xray_config_store reads through bounded no-follow/nonblocking descriptor reads with regular-file and snapshot checks. Missing-file behavior is preserved for each store. Added tests/test_safe_file.py plus symlink/FIFO integration tests for all three stores. Tests not run; O_NOFOLLOW portability caveat applies.
+
+- 2026-12-01 follow-up: Xray config parsing now enforces a 64-level lexical JSON nesting cap in both XrayProcessRunner._read_config and XrayConfigStore._validate_config; RecursionError is normalized. The runner config file is read through the shared bounded no-follow/nonblocking descriptor helper. Added deep-nesting, symlink, and FIFO tests; not run.
