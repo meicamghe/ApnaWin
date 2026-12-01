@@ -241,13 +241,21 @@ def test_real_paramiko_server_auth_and_tcp_forwarding(tmp_path):
             self.address = self.listener.getsockname()
             self.host_key = paramiko.RSAKey.generate(2048)
             self.transport = None
+            self.stop_event = threading.Event()
             self.thread = threading.Thread(target=self._run, daemon=True)
             self.thread.start()
 
         def _run(self):
-            try:
-                connection, _peer = self.listener.accept()
-            except OSError:
+            connection = None
+            while not self.stop_event.is_set():
+                try:
+                    connection, _peer = self.listener.accept()
+                    break
+                except socket.timeout:
+                    continue
+                except OSError:
+                    return
+            if connection is None:
                 return
             self.transport = paramiko.Transport(connection)
             self.transport.add_server_key(self.host_key)
@@ -312,6 +320,7 @@ def test_real_paramiko_server_auth_and_tcp_forwarding(tmp_path):
                 channel.close()
 
         def close(self):
+            self.stop_event.set()
             self.listener.close()
             if self.transport is not None:
                 self.transport.close()
