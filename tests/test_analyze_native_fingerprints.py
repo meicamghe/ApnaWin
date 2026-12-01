@@ -192,3 +192,45 @@ def test_rejects_fifo_library_without_blocking(tmp_path):
     os.mkfifo(library)
     with pytest.raises(ValueError, match="missing or unsafe"):
         analyze_native_fingerprints(tmp_path)
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "O_NOFOLLOW"), reason="host lacks O_NOFOLLOW")
+def test_manifest_open_blocks_symlink_swap_after_preflight(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    _fixture(tmp_path)
+    real_manifest = tmp_path / "real-manifest.json"
+    manifest = tmp_path / "manifest.json"
+    manifest.rename(real_manifest)
+    manifest.symlink_to(real_manifest)
+    original = Path.is_symlink
+
+    def hide_leaf_link(path):
+        if path == manifest:
+            return False
+        return original(path)
+
+    monkeypatch.setattr(Path, "is_symlink", hide_leaf_link)
+    with pytest.raises(ValueError, match="manifest is missing or unsafe"):
+        analyze_native_fingerprints(tmp_path)
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "O_NOFOLLOW"), reason="host lacks O_NOFOLLOW")
+def test_library_open_blocks_symlink_swap_after_preflight(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    _fixture(tmp_path)
+    library = tmp_path / "base.apk/arm64-v8a/libengine.so"
+    real_library = library.with_name("libengine-real.so")
+    library.rename(real_library)
+    library.symlink_to(real_library)
+    original = Path.is_symlink
+
+    def hide_leaf_link(path):
+        if path == library:
+            return False
+        return original(path)
+
+    monkeypatch.setattr(Path, "is_symlink", hide_leaf_link)
+    with pytest.raises(ValueError, match="missing or unsafe"):
+        analyze_native_fingerprints(tmp_path)
