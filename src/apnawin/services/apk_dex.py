@@ -170,6 +170,25 @@ def _parse_native_method_count(output: str) -> int:
     return count
 
 
+def _strip_smali_comment(line: str) -> str:
+    """Remove a Smali # comment without truncating hashes inside string literals."""
+    quoted = False
+    escaped = False
+    for index, character in enumerate(line):
+        if quoted:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                quoted = False
+        elif character == '"':
+            quoted = True
+        elif character == "#":
+            return line[:index]
+    return line
+
+
 def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
     """Extract allowlisted process/native-loader call evidence from smali.
 
@@ -258,6 +277,7 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
     for line in output.splitlines():
         if len(line) > 16_384:
             raise ValueError("DEX class code contains an oversized line")
+        line = _strip_smali_comment(line)
         stripped = line.strip()
         # This is a linear, bounded scanner rather than a CFG/data-flow engine.
         # Drop register facts at branch instructions and labels so a constant
