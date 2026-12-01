@@ -350,4 +350,5 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 
 - Static review found that extraction failure cleanup recursively removed every child of the caller-provided output directory. Although the directory had to be empty at startup, another process could create an unrelated file during extraction and have it deleted by rollback.
 - Rollback now tracks only files and directories created by the current invocation, unlinks those files, and removes only its own directories when empty. It no longer recursively deletes unowned output content.
+- Rollback records the device/inode identity of each created file and directory and removes a path only if that identity still matches, avoiding deletion of a replacement file or directory at the same path.
 - Added a regression that injects a second-member extraction failure while creating an unrelated output file; the foreign file must survive and the first partially extracted member must be removed. Test authored, not executed.
