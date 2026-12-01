@@ -109,3 +109,28 @@ def test_store_atomic_replace_failure_preserves_previous_cache(tmp_path, monkeyp
     assert store.path.read_bytes() == previous
     assert store.load().revision == "catalog-42"
     assert list(tmp_path.glob(".catalog.json.*.tmp")) == []
+
+
+def test_remote_catalog_store_rejects_symlinked_cache(tmp_path):
+    target = tmp_path / "target.json"
+    target.write_text(catalog_document(), encoding="utf-8")
+    link = tmp_path / "catalog-link.json"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        RemoteCatalogStore(link).load()
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_remote_catalog_store_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    fifo = tmp_path / "catalog.fifo"
+    os.mkfifo(fifo)
+    with pytest.raises(OSError, match="non-symlink regular file"):
+        RemoteCatalogStore(fifo).load()
