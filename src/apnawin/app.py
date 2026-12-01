@@ -342,7 +342,11 @@ class MainWindow(QMainWindow):
             try:
                 self.ssh_engine.disconnect()
             except Exception as exc:
-                QMessageBox.warning(self, "SSH disconnect", f"{type(exc).__name__}: {exc}")
+                self.status_label.setText(
+                    f"SSH disconnect failed: {type(exc).__name__}: {exc}"
+                )
+                QMessageBox.warning(self, "SSH disconnect", self.status_label.text())
+                return
             self.ssh_engine = None
             self.profile_list.setEnabled(True)
             self.connect_button.setText("Connect")
