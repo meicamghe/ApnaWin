@@ -115,3 +115,37 @@ def test_runner_enforces_one_aggregate_limit_for_stdout_and_stderr():
             "timed out",
             "too large",
         )
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX process-group behavior")
+def test_runner_terminates_descendant_holding_output_pipe_after_parent_exit():
+    script = (
+        "import subprocess,sys; "
+        "subprocess.Popen([sys.executable,'-c','import time; time.sleep(10)']); "
+        "print('parent-exited')"
+    )
+    import time
+    started = time.monotonic()
+    with pytest.raises(RuntimeError, match="timed out"):
+        run_apkanalyzer(
+            sys.executable, ["-c", script], 0.2, 1024,
+            "failed", "timed out", "too large",
+        )
+    assert time.monotonic() - started < 3.0
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX process-group behavior")
+def test_runner_kills_descendant_processes_on_timeout():
+    script = (
+        "import subprocess,sys,time; "
+        "subprocess.Popen([sys.executable,'-c','import time; time.sleep(10)']); "
+        "time.sleep(10)"
+    )
+    import time
+    started = time.monotonic()
+    with pytest.raises(RuntimeError, match="timed out"):
+        run_apkanalyzer(
+            sys.executable, ["-c", script], 0.2, 1024,
+            "failed", "timed out", "too large",
+        )
+    assert time.monotonic() - started < 3.0
