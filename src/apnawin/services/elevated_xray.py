@@ -382,10 +382,7 @@ def _wait_for_tun_network_ready(
         ):
             raise ValueError(f"{name} must be a positive finite number")
 
-    diagnostics = diagnostics_factory(
-        adapter_name=inbound.name,
-        timeout=min(5.0, float(timeout)),
-    )
+    diagnostics = None
     expected_dns = set(inbound.dns)
     deadline = monotonic() + float(timeout)
     ready_since = None
@@ -401,6 +398,11 @@ def _wait_for_tun_network_ready(
                 "Xray exited before its TUN adapter, routes and DNS became ready"
             )
         try:
+            if diagnostics is None:
+                diagnostics = diagnostics_factory(
+                    adapter_name=inbound.name,
+                    timeout=min(5.0, float(timeout)),
+                )
             snapshot = diagnostics.snapshot()
             dns_matches = expected_dns.issubset(set(snapshot.dns_servers))
             if snapshot.routing_ready and dns_matches:
