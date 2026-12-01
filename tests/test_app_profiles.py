@@ -485,3 +485,46 @@ def test_xray_profile_enables_full_tunnel_connect_when_config_exists(tmp_path, q
     assert window.connect_button.isEnabled() is True
     assert "full-tunnel" in window.connect_button.toolTip()
     window.close()
+
+
+
+def test_import_share_link_creates_encrypted_xray_profile_metadata(tmp_path, qapp, monkeypatch):
+    import importlib
+
+    app_module = importlib.import_module("apnawin.app")
+
+    class FakeConfigStore:
+        def __init__(self, path):
+            self.path = path
+            self.configs = {}
+
+        def has_config(self, name):
+            return name in self.configs
+
+        def save(self, name, data):
+            self.configs[name] = data
+
+        def remove(self, name):
+            self.configs.pop(name, None)
+
+    store = FakeConfigStore(tmp_path / "xray-configs.json")
+    profile_path = tmp_path / "profiles.json"
+    share_link = "trojan://super-secret@node.example:443?sni=node.example#Node"
+    monkeypatch.setattr(
+        app_module.QInputDialog,
+        "getMultiLineText",
+        lambda *_args, **_kwargs: (share_link, True),
+    )
+    window = MainWindow(profiles_path=profile_path, xray_config_store=store)
+
+    window._import_share_link()
+
+    profiles = load_profiles(profile_path)
+    assert len(profiles) == 1
+    assert profiles[0].name == "Node"
+    assert profiles[0].transport is Transport.XRAY
+    assert profiles[0].endpoint_host == "node.example"
+    assert "super-secret" not in profile_path.read_text(encoding="utf-8")
+    assert b"super-secret" in store.configs["Node"]
+    assert window.connect_button.isEnabled() is True
+    window.close()
