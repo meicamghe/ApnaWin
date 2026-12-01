@@ -338,3 +338,9 @@ Regression tests were added for `const-wide`, `move-wide`, `add-long/2addr`, `mo
 
 - Expanded the existing stale-register-fact regression parameterization to cover supported wide destination families: const-wide encodings, move-wide encodings, move-result-wide, wide array/instance/static loads, long/double arithmetic including /2addr forms, unary long/double operations, and conversions producing long/double values.
 - These are authored regression cases only; the project test suite has not been run.
+
+
+### AH. Smali comment-safe linkage parsing — 2026-12-01
+
+- The DEX linkage scanner now removes `#` comments before interpreting instructions, while preserving `#` characters inside quoted string literals and honoring escaped quotes.
+- Added a regression covering full-line and inline comment decoys alongside a real `System.load` path containing a literal hash character. The regression is authored but has not been run with pytest.
