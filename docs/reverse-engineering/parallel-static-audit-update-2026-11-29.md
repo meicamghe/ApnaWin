@@ -251,3 +251,10 @@ A source-tree audit found a documentation/source mismatch:
 - Both native inventory and extraction now pass the same opened descriptor to ZipFile rather than reopening the path directly. Extraction still re-verifies every member's size and SHA-256 against the inventory.
 - Added a regression test that hides the initial symlink preflight and verifies O_NOFOLLOW still blocks the subsequent open. Test not run.
 - On hosts without O_NOFOLLOW, the explicit pre-open check remains but cannot eliminate a concurrent leaf-symlink swap race.
+
+
+### W. Special-file APK input handling — 2026-12-01
+
+- Direct APK inventory and native ELF inspection used O_NOFOLLOW but could still block while opening a FIFO supplied as an APK path, because the open was blocking and regular-file validation happened only after open.
+- Added O_NONBLOCK where supported, followed by fstat regular-file checks. Native ELF inspection also caps APK file size at 2 GiB and verifies the opened file's device/inode/size/mtime/ctime snapshot after archive processing. The shared standalone native-tool opener now also uses O_NONBLOCK.
+- Added FIFO rejection tests for APK inventory and native ELF inspection. Tests not run.
