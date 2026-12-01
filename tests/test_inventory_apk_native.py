@@ -156,3 +156,18 @@ def test_inventory_rejects_fifo_apk_without_blocking(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(ValueError, match="non-symlink regular file"):
         inventory_apk_native.inventory_native_libraries([fifo])
+
+
+
+def test_inventory_rejects_fifo_native_zip_member(tmp_path):
+    import stat
+
+    apk = tmp_path / "fifo-native.apk"
+    member = zipfile.ZipInfo("lib/arm64-v8a/libfifo.so")
+    member.create_system = 3
+    member.external_attr = (stat.S_IFIFO | 0o600) << 16
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr(member, b"not-an-elf")
+
+    with pytest.raises(ValueError, match="non-regular"):
+        inventory_apk_native.inventory_native_libraries([apk])
