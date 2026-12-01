@@ -909,3 +909,41 @@ def test_runner_passes_hidden_console_option_to_windows_job_launcher(
     assert observed["executable"] == str(executable)
     assert observed["args"] == ["run", "-c", str(config)]
     assert observed["new_console"] is True
+
+
+def test_read_config_rejects_excessive_json_nesting(tmp_path):
+    executable = tmp_path / "xray.exe"
+    executable.touch()
+    config = tmp_path / "config.json"
+    config.write_text('{"extra":' + "[" * 70 + "0" + "]" * 70 + "}", encoding="utf-8")
+    with pytest.raises(ValueError, match="readable UTF-8 JSON"):
+        XrayProcessRunner(executable, config)._read_config()
+
+
+def test_read_config_rejects_symlink_input(tmp_path):
+    executable = tmp_path / "xray.exe"
+    executable.touch()
+    target = tmp_path / "target.json"
+    target.write_text('{"inbounds":[]}', encoding="utf-8")
+    link = tmp_path / "config-link.json"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError, match="readable UTF-8 JSON"):
+        XrayProcessRunner(executable, link)._read_config()
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_read_config_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    executable = tmp_path / "xray.exe"
+    executable.touch()
+    fifo = tmp_path / "config.fifo"
+    os.mkfifo(fifo)
+    with pytest.raises(ValueError, match="readable UTF-8 JSON"):
+        XrayProcessRunner(executable, fifo)._read_config()
