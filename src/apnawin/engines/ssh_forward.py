@@ -31,7 +31,7 @@ def _recv_exact(stream: socket.socket, size: int) -> bytes:
 
 def _relay(left: socket.socket, right) -> None:
     while True:
-        readable, _, exceptional = select.select([left, right], [], [left, right], 60)
+        readable, _, exceptional = select.select([left, right], [], [left, right], None)
         if exceptional or not readable:
             return
         for source in readable:
@@ -46,6 +46,7 @@ class _SocksHandler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         client = self.request
         channel = None
+        connect_reply_sent = False
         client.settimeout(15)
         try:
             version, method_count = _recv_exact(client, 2)
@@ -85,16 +86,21 @@ class _SocksHandler(socketserver.BaseRequestHandler):
             if channel is None:
                 raise SSHForwardError("SSH server refused the forwarding channel")
             client.sendall(b"\x05\x00\x00\x01" + bytes(6))
+            connect_reply_sent = True
             client.settimeout(None)
             _relay(client, channel)
         except Exception:
-            try:
-                client.sendall(b"\x05\x05\x00\x01" + bytes(6))
-            except OSError:
-                pass
+            if not connect_reply_sent:
+                try:
+                    client.sendall(b"\x05\x05\x00\x01" + bytes(6))
+                except OSError:
+                    pass
         finally:
             if channel is not None:
-                channel.close()
+                try:
+                    channel.close()
+                except OSError:
+                    pass
 
 
 class _ThreadingSocksServer(socketserver.ThreadingTCPServer):
@@ -208,9 +214,14 @@ class SSHForwardEngine:
                 self._server_thread = thread
                 thread.start()
                 self._state = ConnectionState.CONNECTED
-            except Exception:
+            except Exception as exc:
                 self._state = ConnectionState.ERROR
-                self._close_resources()
+                try:
+                    self._close_resources()
+                except Exception as cleanup_exc:
+                    raise SSHForwardError(
+                        f"SSH startup failed and cleanup also failed: {cleanup_exc}"
+                    ) from exc
                 self._state = ConnectionState.DISCONNECTED
                 raise
 
@@ -235,5 +246,7 @@ class SSHForwardEngine:
             self._state = ConnectionState.DISCONNECTING
             try:
                 self._close_resources()
-            finally:
-                self._state = ConnectionState.DISCONNECTED
+            except Exception:
+                self._state = ConnectionState.ERROR
+                raise
+            self._state = ConnectionState.DISCONNECTED
