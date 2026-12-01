@@ -18,7 +18,7 @@ _MAX_APK_FILE_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_ANALYZED_LIBRARIES = 256
 _MAX_ZIP_ENTRIES = 100_000
 _NATIVE_ABI_COMPONENT = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
-_NATIVE_LIBRARY_COMPONENT = re.compile(r"^lib[A-Za-z0-9_.+-]{1,120}\\.so$")
+_NATIVE_LIBRARY_COMPONENT = re.compile(r"^lib[A-Za-z0-9_.+-]{1,120}\.so$")
 _MAX_SECTION_HEADERS = 4096
 _MAX_PROGRAM_HEADERS = 4096
 _MAX_GROUP_WORDS = 65536
@@ -696,7 +696,9 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
                 if (
                     member_info is None
                     or member_info.is_dir()
-                    or stat.S_ISLNK(member_info.external_attr >> 16)
+                    or (
+                        stat.S_IFMT(member_info.external_attr >> 16) not in (0, stat.S_IFREG)
+                    )
                     or member_info.file_size != size
                 ):
                     results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
