@@ -699,3 +699,8 @@ Validation status: source and test files were re-fetched from the branch and key
 ## APK-wide ZIP special-file metadata rejection — 2026-12-01
 
 - `apk_inventory._validate_entry` now rejects ZIP entries marked as FIFO/device/socket while allowing regular files, directories, and entries without Unix type metadata. Added FIFO regression coverage; tests have not been executed.
+
+
+## DEX wide-write regression expansion — 2026-12-01
+
+- `tests/test_apk_dex.py` now exercises the wide-register invalidation matcher across const/move/result, aget/iget/sget, arithmetic, unary, and conversion instruction families. Test suite not run.
