@@ -160,3 +160,34 @@ def test_ssh_engine_passes_private_key_and_passphrase_to_paramiko(ssh_profile, f
     assert fake_paramiko.connect_args["key_filename"] == "C:/keys/id_ed25519"
     assert fake_paramiko.connect_args["passphrase"] == "key-passphrase"
     engine.disconnect()
+
+
+
+def test_disconnect_cleanup_failure_can_be_retried(ssh_profile, monkeypatch):
+    class FlakyCloseClient(FakeSSHClient):
+        fail_close = True
+
+        def close(self):
+            if self.fail_close:
+                raise OSError("close failed")
+            super().close()
+
+    client = FlakyCloseClient()
+    monkeypatch.setitem(
+        sys.modules,
+        "paramiko",
+        types.SimpleNamespace(
+            SSHClient=lambda: client,
+            AutoAddPolicy=type("AutoAddPolicy", (), {}),
+        ),
+    )
+    engine = SSHForwardEngine(username="alice", password="secret")
+    engine.connect(ssh_profile)
+    with pytest.raises(OSError, match="close failed"):
+        engine.disconnect()
+    assert engine.state is ConnectionState.ERROR
+
+    client.fail_close = False
+    engine.disconnect()
+    assert engine.state is ConnectionState.DISCONNECTED
+    assert client.closed
