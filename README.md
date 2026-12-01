@@ -82,3 +82,10 @@ The UI, application orchestration, transport-neutral domain model, engine adapte
 ## Session continuity
 
 For the current project decisions, implementation boundaries, and next-session checklist, see [docs/SESSION-HANDOFF.md](docs/SESSION-HANDOFF.md).
+
+
+## SSH connection mode
+
+SSH profiles can start an authenticated SSH dynamic-forwarding session and expose a local SOCKS5 proxy on an ephemeral loopback port. Enter the SSH username and either a password, private key, or use the Windows SSH agent/default key. The UI displays the local proxy address after authentication. Configure an application to use that SOCKS5 address.
+
+This SSH mode is a per-application SOCKS proxy, not a system-wide VPN/TUN. APNA-specific HTTP payload injection and proprietary SSH compatibility are not yet established. Xray full-tunnel Connect remains disabled pending its separate supervisor and route/DNS integration.
