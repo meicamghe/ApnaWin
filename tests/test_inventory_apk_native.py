@@ -122,3 +122,24 @@ def test_inventory_rejects_dot_native_abi_components(tmp_path, abi):
         archive.writestr(f"lib/{abi}/libengine.so", b"native")
     with pytest.raises(ValueError, match="symlinked|size limit"):
         inventory_apk_native.inventory_native_libraries([apk])
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "O_NOFOLLOW"), reason="host lacks O_NOFOLLOW")
+def test_inventory_open_blocks_symlink_swap_after_preflight(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    target = tmp_path / "target.apk"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.writestr("lib/arm64-v8a/libone.so", b"one")
+    link = tmp_path / "link.apk"
+    link.symlink_to(target)
+    original = Path.is_symlink
+
+    def hide_leaf_link(path):
+        if path == link:
+            return False
+        return original(path)
+
+    monkeypatch.setattr(Path, "is_symlink", hide_leaf_link)
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        inventory_apk_native.inventory_native_libraries([link])
