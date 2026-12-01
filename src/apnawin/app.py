@@ -486,7 +486,12 @@ class MainWindow(QMainWindow):
         self.ssh_engine = engine
         address = engine.local_proxy_address
         if address is None:
-            self.status_label.setText("SSH session started but local proxy is unavailable.")
+            try:
+                engine.disconnect()
+            except Exception:
+                pass
+            self.ssh_engine = None
+            self._ssh_connect_failed("local SOCKS5 listener could not be started")
             return
         self.connect_button.setText("Disconnect")
         self.connect_button.setEnabled(True)
@@ -520,14 +525,16 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
             self.xray_process = None
-        if self.ssh_worker is not None and self.ssh_worker.isRunning():
-            self.ssh_worker.wait()
+        if self.ssh_worker is not None:
+            if self.ssh_worker.isRunning():
+                self.ssh_worker.wait()
             try:
                 self.ssh_worker.engine.disconnect()
             except Exception:
                 pass
-        if self.xray_worker is not None and self.xray_worker.isRunning():
-            self.xray_worker.wait()
+        if self.xray_worker is not None:
+            if self.xray_worker.isRunning():
+                self.xray_worker.wait()
             if self.xray_worker.process is not None:
                 try:
                     self.xray_worker.process.close()
