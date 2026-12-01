@@ -1225,3 +1225,8 @@ def test_linkage_scanner_ignores_full_and_inline_smali_comments_but_preserves_ha
     assert row["system_load_calls"] == 1
     assert row["system_load_path_basenames"] == ["libreal.so"]
     assert row["native_library_literals"] == ["libreal.so"]
+
+
+def test_smali_comment_stripping_respects_escaped_quotes():
+    line = r'    const-string v0, "prefix\"#libreal.so" # trailing comment'
+    assert apk_dex._strip_smali_comment(line) == line.rsplit(" #", 1)[0]
