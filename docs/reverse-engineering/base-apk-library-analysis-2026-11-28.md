@@ -286,3 +286,11 @@ This establishes that Salamander has a distinct service lifecycle, status/broadc
 ### Interpretation boundary
 
 The missing `OpenVPNClient` and service definitions, together with the confirmed LIAPP DEX injection mechanism, make dynamically supplied app code a strong hypothesis. Static references do not establish the exact source archive/asset or prove runtime loading on a device. Do not treat `setConfigureIntent()` as `startService()`, and do not infer Salamander's protocol from its service name.
+
+## Repository split availability correction — 2026-12-01
+
+The earlier Library inventory finding remains accurate for the personal Library: it exposed `base.apk` but not the split APKs. A separate GitHub repository directory check now confirms the committed `APNA-APKs/` folder includes:
+- `split_config.arm64_v8a.apk` — 22,193,156 bytes; Git blob SHA-1 `a0ebce9d509dd5e1371705e729037abff8a097ba`.
+- `split_config.de.apk`, `split_config.en.apk`, `split_config.fa.apk`, and `split_config.xxhdpi.apk`.
+
+The same folder contains standalone native artifacts including `libudpqtwo.so`, `libsalamander.so`, and `libputils.so`. This proves repository availability and file identity at the Git object/size level only. No fresh APK ZIP-member inventory or SHA-256 match was performed in this check. The next offline pass should inspect the base plus all committed splits and compare exact member hashes against each standalone native artifact before attributing provenance.
