@@ -121,8 +121,6 @@ def run_apkanalyzer(
         _terminate_process_tree(process)
         for reader in readers:
             reader.join(timeout=1.0 if os.name == "nt" else None)
-        if any(reader.is_alive() for reader in readers):
-            raise RuntimeError(timeout_message)
         raise RuntimeError(timeout_message)
 
     if overflow.is_set():
