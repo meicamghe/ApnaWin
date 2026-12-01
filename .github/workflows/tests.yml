@@ -8,7 +8,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, research/parallel-re-audit-20261128]
   pull_request:
     branches: [main]
   workflow_dispatch:
