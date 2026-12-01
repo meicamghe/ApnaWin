@@ -135,3 +135,29 @@ def test_ssh_authentication_failure_resets_engine_state(ssh_profile, monkeypatch
     assert engine.state is ConnectionState.DISCONNECTED
     assert engine.local_proxy_address is None
     assert client.closed
+
+
+
+def test_ssh_engine_loads_encrypted_private_key_with_separate_passphrase(ssh_profile, monkeypatch):
+    client = FakeSSHClient()
+    loaded = object()
+    calls = []
+    fake_paramiko = types.SimpleNamespace(
+        SSHClient=lambda: client,
+        AutoAddPolicy=type("AutoAddPolicy", (), {}),
+        PKey=types.SimpleNamespace(
+            from_path=lambda path, passphrase=None: calls.append((path, passphrase)) or loaded
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "paramiko", fake_paramiko)
+    engine = SSHForwardEngine(
+        username="alice",
+        password="account-password",
+        key_filename="C:/keys/id_ed25519",
+        key_passphrase="key-passphrase",
+    )
+    engine.connect(ssh_profile)
+    assert calls == [("C:/keys/id_ed25519", "key-passphrase")]
+    assert client.connect_args["password"] == "account-password"
+    assert client.connect_args["pkey"] is loaded
+    engine.disconnect()
