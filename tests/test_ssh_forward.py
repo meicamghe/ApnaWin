@@ -95,6 +95,7 @@ def test_ssh_engine_authenticates_and_starts_loopback_socks(ssh_profile, fake_pa
     assert fake_paramiko.connect_args["hostname"] == "ssh.example.org"
     assert fake_paramiko.connect_args["username"] == "alice"
     assert fake_paramiko.connect_args["password"] == "secret"
+    assert fake_paramiko.transport.keepalive_interval == 30
 
     proxy = socket.create_connection(engine.local_proxy_address, timeout=2)
     proxy.sendall(b"\x05\x01\x00")
