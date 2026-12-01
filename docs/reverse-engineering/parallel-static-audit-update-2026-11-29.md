@@ -214,3 +214,12 @@ A source-tree audit found a documentation/source mismatch:
 - `apk_elf.inspect_apk_native_libraries` independently applies the same leaf-symlink check and no-follow open, so direct callers do not bypass the guard.
 - Regression tests were added for inventory, split-set, and native ELF entry points. The existing single-open inventory test was adapted to observe `os.open`.
 - Tests remain unexecuted in this environment. On platforms without `O_NOFOLLOW`, the explicit leaf-symlink precheck remains, but cannot provide the same atomic no-follow guarantee against a concurrent path swap.
+
+
+### S. APK Analyzer symlink input hardening — 2026-12-01
+
+- The earlier symlink pass covered inventory, split-set and native ELF entry points, but a second direct-entry review found apk_dex.inspect_apk_dex and apk_manifest.inspect_apk_manifest still relied on Path.is_file(), which follows leaf symlinks.
+- Both public entry points now reject a leaf symlink before resolving the APK path or starting apkanalyzer.
+- Added regression tests asserting rejection occurs before executable lookup.
+- This is a preflight path check for external apkanalyzer invocation. Unlike the in-process ZIP readers that use O_NOFOLLOW where available, it does not eliminate a concurrent symlink-swap race between preflight and subprocess open. A future stronger design would need descriptor-based handoff supported by the subprocess runner and target platforms.
+- Tests remain unexecuted.
