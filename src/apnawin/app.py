@@ -8,7 +8,7 @@ import sys
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths, Qt
+from PySide6.QtCore import QStandardPaths, QThread, Qt, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from apnawin.domain.profile import ConnectionProfile, Transport
+from apnawin.engines.ssh_forward import SSHForwardEngine
 from apnawin.engines.xray_process import MAX_XRAY_CONFIG_BYTES
 from apnawin.storage.profile_store import load_profiles, save_profiles
 from apnawin.storage.xray_config_store import XrayConfigStore
@@ -96,6 +97,81 @@ class ProfileDialog(QDialog):
         )
 
 
+
+class SSHCredentialsDialog(QDialog):
+    """Collect SSH login details for this session without saving them to profiles."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("SSH credentials")
+        self.setMinimumWidth(420)
+        self.username_edit = QLineEdit()
+        self.password_edit = QLineEdit()
+        self.password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.key_edit = QLineEdit()
+        self.key_passphrase_edit = QLineEdit()
+        self.key_passphrase_edit.setEchoMode(QLineEdit.EchoMode.Password)
+
+        choose_key = QPushButton("Browse…")
+        choose_key.clicked.connect(self._choose_key)
+        key_row = QHBoxLayout()
+        key_row.addWidget(self.key_edit)
+        key_row.addWidget(choose_key)
+
+        form = QFormLayout()
+        form.addRow("Username", self.username_edit)
+        form.addRow("Password (optional)", self.password_edit)
+        form.addRow("Private key file (optional)", key_row)
+        form.addRow("Key passphrase (optional)", self.key_passphrase_edit)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._accept_if_valid)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def _choose_key(self) -> None:
+        filename, _selected_filter = QFileDialog.getOpenFileName(
+            self, "Select SSH private key", "", "All files (*)"
+        )
+        if filename:
+            self.key_edit.setText(filename)
+
+    def _accept_if_valid(self) -> None:
+        if not self.username_edit.text().strip():
+            QMessageBox.warning(self, "SSH credentials", "Enter an SSH username.")
+            return
+        self.accept()
+
+    def credentials(self) -> dict[str, str | None]:
+        return {
+            "username": self.username_edit.text().strip(),
+            "password": self.password_edit.text() or None,
+            "key_filename": self.key_edit.text().strip() or None,
+            "key_passphrase": self.key_passphrase_edit.text() or None,
+        }
+
+
+class SSHConnectWorker(QThread):
+    connected = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, engine: SSHForwardEngine, profile: ConnectionProfile, parent=None) -> None:
+        super().__init__(parent)
+        self.engine = engine
+        self.profile = profile
+
+    def run(self) -> None:
+        try:
+            self.engine.connect(self.profile)
+        except Exception as exc:
+            self.failed.emit(f"{type(exc).__name__}: {exc}")
+            return
+        self.connected.emit(self.engine)
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -111,6 +187,8 @@ class MainWindow(QMainWindow):
         )
         self.profiles: list[ConnectionProfile] = []
         self.profile_storage_writable = True
+        self.ssh_engine: SSHForwardEngine | None = None
+        self.ssh_worker: SSHConnectWorker | None = None
 
         heading = QLabel("ApnaWin")
         heading.setObjectName("heading")
@@ -153,9 +231,8 @@ class MainWindow(QMainWindow):
 
         self.connect_button = QPushButton("Connect")
         self.connect_button.setEnabled(False)
-        self.connect_button.setToolTip(
-            "Connection remains disabled until the UAC supervisor is wired into the UI and route/DNS, leak-protection and end-to-end VPN tests pass."
-        )
+        self.connect_button.setToolTip("Select an SSH profile to start an SSH SOCKS5 proxy.")
+        self.connect_button.clicked.connect(self._toggle_ssh_connection)
 
         layout = QVBoxLayout()
         layout.addWidget(heading)
@@ -243,6 +320,16 @@ class MainWindow(QMainWindow):
             and config_store_ok
             and profile.transport == Transport.XRAY
         )
+        self.connect_button.setEnabled(
+            self.ssh_engine is not None
+            or (self.ssh_worker is None and profile.transport == Transport.SSH)
+        )
+        self.connect_button.setText("Disconnect" if self.ssh_engine is not None else "Connect")
+        self.connect_button.setToolTip(
+            "Start an authenticated SSH dynamic SOCKS5 proxy."
+            if profile.transport == Transport.SSH
+            else "This profile type does not yet have a connectable adapter."
+        )
         details = (
             f"{profile.transport.value.upper()}  •  "
             f"{profile.endpoint_host}:{profile.endpoint_port}"
@@ -250,6 +337,81 @@ class MainWindow(QMainWindow):
         if has_xray_config:
             details += "\nXray TUN config: imported and encrypted for this Windows user"
         self.profile_details.setText(details)
+
+
+    def _toggle_ssh_connection(self) -> None:
+        if self.ssh_engine is not None:
+            try:
+                self.ssh_engine.disconnect()
+            except Exception as exc:
+                QMessageBox.warning(self, "SSH disconnect", f"{type(exc).__name__}: {exc}")
+            self.ssh_engine = None
+            self.profile_list.setEnabled(True)
+            self.connect_button.setText("Connect")
+            self.status_label.setText("Disconnected.")
+            self._show_selected_profile(self.profile_list.currentRow())
+            return
+
+        row = self.profile_list.currentRow()
+        if not 0 <= row < len(self.profiles):
+            return
+        profile = self.profiles[row]
+        if profile.transport != Transport.SSH:
+            QMessageBox.information(self, "SSH connection", "Select an SSH profile to connect.")
+            return
+
+        dialog = SSHCredentialsDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        engine = SSHForwardEngine(
+            **dialog.credentials(),
+            known_hosts_path=self.profiles_path.with_name("ssh_known_hosts"),
+        )
+        worker = SSHConnectWorker(engine, profile, self)
+        self.ssh_worker = worker
+        worker.connected.connect(self._ssh_connected)
+        worker.failed.connect(self._ssh_connect_failed)
+        worker.finished.connect(self._ssh_worker_finished)
+        self.connect_button.setEnabled(False)
+        self.profile_list.setEnabled(False)
+        self.status_label.setText(f"Connecting to {profile.endpoint_host}:{profile.endpoint_port}…")
+        worker.start()
+
+    def _ssh_connected(self, engine: SSHForwardEngine) -> None:
+        self.ssh_engine = engine
+        address = engine.local_proxy_address
+        if address is None:
+            self.status_label.setText("SSH session started but local proxy is unavailable.")
+            return
+        self.connect_button.setText("Disconnect")
+        self.connect_button.setEnabled(True)
+        self.status_label.setText(
+            f"SSH connected. SOCKS5 proxy: {address[0]}:{address[1]} "
+            "(configure applications to use this proxy; this is not a system-wide VPN)."
+        )
+
+    def _ssh_connect_failed(self, message: str) -> None:
+        self.profile_list.setEnabled(True)
+        self.status_label.setText(f"SSH connection failed: {message}")
+        self.connect_button.setText("Connect")
+        row = self.profile_list.currentRow()
+        self.connect_button.setEnabled(
+            0 <= row < len(self.profiles) and self.profiles[row].transport == Transport.SSH
+        )
+
+    def _ssh_worker_finished(self) -> None:
+        self.ssh_worker = None
+
+    def closeEvent(self, event) -> None:
+        if self.ssh_engine is not None:
+            try:
+                self.ssh_engine.disconnect()
+            except Exception:
+                pass
+            self.ssh_engine = None
+        if self.ssh_worker is not None and self.ssh_worker.isRunning():
+            self.ssh_worker.wait(2000)
+        super().closeEvent(event)
 
     def _add_profile(self) -> None:
         if not self.profile_storage_writable:
