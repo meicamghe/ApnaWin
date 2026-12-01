@@ -33,7 +33,7 @@ def _open_apk_stream(path: Path):
     """Open one regular APK without following a leaf symlink and verify stability."""
     if path.is_symlink():
         raise ValueError("APK symbolic links are not accepted")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         descriptor = os.open(path, flags)
     except OSError as exc:
