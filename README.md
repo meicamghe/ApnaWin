@@ -4,7 +4,7 @@ A native Windows 10/11 desktop client project inspired by the workflow of APNA T
 
 ## Current status
 
-**SSH dynamic SOCKS5 forwarding is now wired into the desktop UI; Xray full-tunnel integration and APNA-specific compatibility remain in progress.** The repository includes:
+**SSH SOCKS5 and Xray full-tunnel Connect paths are wired into the desktop UI; live provider compatibility and a new Windows build remain to be verified.** The repository includes:
 - A native PySide6 desktop application.
 - Add, edit, select and remove connection profiles.
 - Strict local JSON persistence for non-secret profile metadata, with unique same-directory atomic temp files, flush/fsync, duplicate-key/schema validation and duplicate-name rejection.
@@ -17,7 +17,7 @@ A native Windows 10/11 desktop client project inspired by the workflow of APNA T
 - Windows GitHub Actions tests and a PyInstaller build job that publishes a portable Windows x64 application-folder artifact (14-day retention).
 - A pinned runtime packaging step for Xray-core v26.11.9 and Wintun 0.14.1, with archive hash, PE architecture, Authenticode and version checks.
 
-The Connect button starts a real authenticated SSH dynamic-forwarding session for SSH profiles, or launches the elevated Xray TUN supervisor when an XRAY profile has an imported TUN config. The Xray process runner now validates both a local SOCKS config and a strict full-tunnel TUN config. Xray-core itself has a native Windows TUN implementation through Wintun, including route/DNS and WFP controls; this is the preferred path over a separate Python tunnel stack. The app is not yet a complete, verified VPN client; the runtime package is pinned and packaged, and imported Xray configs are encrypted. The UAC helper now has a graceful CTRL_BREAK shutdown request with Job Object fallback, but is not yet integrated into the Connect UI; route/DNS restoration tests, a verified APNA configuration source and end-to-end connection tests remain outstanding. The CI build artifact is an early portable application build, not a signed installer and not a VPN client with working tunnel connectivity. No APNA TUNNEL server compatibility is claimed.
+SSH profiles start a real authenticated SSH dynamic-forwarding session and expose a local SOCKS5 proxy for individual applications; this mode is not a system-wide VPN. XRAY profiles with an imported TUN configuration launch the elevated Xray supervisor, which waits for the TUN adapter, IPv4/IPv6 routes and configured DNS to become ready before reporting connected. Xray-core uses its native Windows TUN implementation through Wintun, including route/DNS and WFP controls. Imported Xray configs remain encrypted with current-user DPAPI. The current research branch has these Connect paths wired, but neither the SSH nor Xray path has been tested against a user-supplied live provider endpoint in this session. Any previously generated CI artifact predates these branch changes; no new Windows executable has been built here. No APNA TUNNEL server compatibility is claimed.
 
 The Android app may refresh its server catalog and connection parameters remotely. This is a first-class requirement for the Windows product, but the actual API, schema, authentication and refresh policy have not yet been verified. See [remote configuration discovery](docs/remote-configuration.md); no guessed backend endpoint or static replacement server list will be shipped.
 
