@@ -295,3 +295,5 @@ A source-tree audit found a documentation/source mismatch:
 - Added a quote/escape-aware lexical nesting preflight with a 64-container limit. Both direct runner config reads and imported Xray config validation apply it before json.loads; RecursionError is also normalized to a controlled validation error.
 - The runner now reads its config through the shared bounded no-follow/nonblocking regular-file helper rather than reopening the path directly.
 - Added tests for excessive nesting in both entry points and symlink/FIFO config-file inputs. Tests not run.
+
+- Follow-up to AA: the same deep-nesting review found unbounded JSON recursion in profile metadata and the encrypted Xray store index. Both now apply a quote/escape-aware 32-level lexical preflight and normalize RecursionError. Added regression tests for deeply nested profile documents and encrypted-store indexes; not run.
