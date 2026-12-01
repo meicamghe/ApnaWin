@@ -200,7 +200,6 @@ def test_disconnect_cleanup_failure_can_be_retried(ssh_profile, monkeypatch):
 
 
 def test_real_paramiko_server_auth_and_tcp_forwarding(tmp_path):
-    import select
     import threading
     import paramiko
 
@@ -275,16 +274,38 @@ def test_real_paramiko_server_auth_and_tcp_forwarding(tmp_path):
 
         @staticmethod
         def _relay_channel(channel, destination):
+            def copy_stream(source, target):
+                try:
+                    while True:
+                        data = source.recv(65536)
+                        if not data:
+                            return
+                        target.sendall(data)
+                except OSError:
+                    return
+                finally:
+                    try:
+                        shutdown_write = getattr(target, "shutdown_write", None)
+                        if callable(shutdown_write):
+                            shutdown_write()
+                        else:
+                            target.shutdown(socket.SHUT_WR)
+                    except OSError:
+                        pass
+
             try:
                 with socket.create_connection(destination, timeout=3) as remote:
                     remote.settimeout(None)
-                    while True:
-                        readable, _, _ = select.select([channel, remote], [], [], None)
-                        for source in readable:
-                            data = source.recv(65536)
-                            if not data:
-                                return
-                            (remote if source is channel else channel).sendall(data)
+                    upstream = threading.Thread(
+                        target=copy_stream, args=(channel, remote), daemon=True
+                    )
+                    downstream = threading.Thread(
+                        target=copy_stream, args=(remote, channel), daemon=True
+                    )
+                    upstream.start()
+                    downstream.start()
+                    upstream.join()
+                    downstream.join()
             except OSError:
                 pass
             finally:
