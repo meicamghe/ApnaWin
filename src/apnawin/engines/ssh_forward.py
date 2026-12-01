@@ -168,17 +168,26 @@ class SSHForwardEngine:
                 import paramiko
 
                 client = paramiko.SSHClient()
-                client.load_system_host_keys()
+                self._client = client
+                try:
+                    client.load_system_host_keys()
+                except OSError:
+                    # A clean Windows account may not have a system known_hosts file yet.
+                    pass
                 if self.known_hosts_path and self.known_hosts_path.exists():
                     client.load_host_keys(str(self.known_hosts_path))
                 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                private_key = None
+                if self.key_filename:
+                    private_key = paramiko.PKey.from_path(
+                        self.key_filename, passphrase=self.key_passphrase
+                    )
                 client.connect(
                     hostname=profile.endpoint_host,
                     port=profile.endpoint_port,
                     username=self.username,
                     password=self.password,
-                    key_filename=self.key_filename,
-                    passphrase=self.key_passphrase,
+                    pkey=private_key,
                     timeout=self.timeout,
                     banner_timeout=self.timeout,
                     auth_timeout=self.timeout,
@@ -186,6 +195,7 @@ class SSHForwardEngine:
                     look_for_keys=True,
                 )
                 transport = client.get_transport()
+                self._transport = transport
                 if transport is None or not transport.is_active() or not transport.is_authenticated():
                     raise SSHForwardError("SSH server did not establish an authenticated session")
                 if self.known_hosts_path:
@@ -193,8 +203,6 @@ class SSHForwardEngine:
                     client.save_host_keys(str(self.known_hosts_path))
 
                 server = _ThreadingSocksServer(self)
-                self._client = client
-                self._transport = transport
                 self._server = server
                 thread = threading.Thread(
                     target=server.serve_forever,
