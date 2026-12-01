@@ -218,3 +218,15 @@ def test_inventory_rejects_fifo_without_blocking(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(ValueError, match="regular file"):
         inspect_apk(fifo)
+
+
+
+def test_inventory_rejects_fifo_special_file_entries(tmp_path):
+    apk = tmp_path / "fifo-member.apk"
+    info = zipfile.ZipInfo("assets/fifo")
+    info.create_system = 3
+    info.external_attr = (stat.S_IFIFO | 0o600) << 16
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr(info, b"not-a-regular-file")
+    with pytest.raises(ValueError, match="non-regular special-file"):
+        inspect_apk(apk)
