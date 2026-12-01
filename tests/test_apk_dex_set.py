@@ -539,3 +539,15 @@ def test_split_set_deadline_stops_before_starting_next_manifest(tmp_path, monkey
     with pytest.raises(RuntimeError, match="split-set analyzer deadline exceeded"):
         apk_dex_set.inspect_apk_dex_set([base, split])
     assert calls == ["base.apk"]
+
+
+def test_split_set_rejects_symlink_apk_input(tmp_path):
+    target = tmp_path / "real.apk"
+    target.write_bytes(b"placeholder")
+    link = tmp_path / "split.apk"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError, match="non-symlink regular file"):
+        apk_dex_set.inspect_apk_dex_set([link])
