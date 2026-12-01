@@ -719,3 +719,13 @@ Validation status: source and test files were re-fetched from the branch and key
 
 
 - 2026-12-01 Go pclntab CLI input follow-up: `read_elf_file` now uses a bounded no-follow/nonblocking descriptor read, requires a regular file, and checks the file snapshot before/after reading. Added symlink and FIFO regressions; not run. Hosts without `O_NOFOLLOW` retain a pre-open symlink-swap limitation.
+
+
+## SSH connection implementation resumed — 2026-12-01
+
+- User reprioritized the project: stop spending the primary effort on generic hardening and resume SSH while continuing other protocol work in parallel. The immediate deliverable is a connectable desktop build.
+- Added SSHForwardEngine in src/apnawin/engines/ssh_forward.py. It establishes a Paramiko authenticated SSH session and exposes TCP dynamic forwarding through a loopback SOCKS5 listener.
+- Added UI credentials for username/password, private-key path and key passphrase; credentials are session-only. SSH profiles enable Connect, connection startup runs in a QThread, and Disconnect/close tears down the engine.
+- Added Paramiko runtime dependency, PyInstaller collection flags, README/engine-contract/SSH-plan updates, and tests for connection lifecycle, SOCKS5 relay, authentication failure, key passphrase loading and UI gating.
+- This is a general SSH dynamic proxy, not yet APNA's proprietary SSH+payload behavior and not a system-wide VPN. A working APNA connection still depends on matching the APK's actual connection mode and testing against an authorized server profile.
+- Tests and Windows packaging have not been run in this session. No workflow was dispatched, no executable was produced, and no main merge was made.
