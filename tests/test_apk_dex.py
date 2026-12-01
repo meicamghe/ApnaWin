@@ -1080,3 +1080,34 @@ def test_linkage_scanner_drops_register_facts_after_terminators_and_switches():
     assert row["invocation_counts"] == {"system_load": 3}
     assert row["system_load_path_basenames"] == []
     assert row["native_library_literals"] == ["libdecoy.so"]
+
+
+def test_linkage_scanner_invalidates_string_fact_when_register_is_overwritten():
+    output = (
+        ".method private overwrittenRegister()V\\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
+        "    const/4 v0, 0x0\\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        ".end method\\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["invocation_counts"] == {"system_load": 1}
+    assert row["system_load_path_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
+
+
+def test_linkage_scanner_invalidates_string_fact_on_move_result_overwrite():
+    output = (
+        ".method private overwrittenByResult()V\\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
+        "    invoke-static {}, Lexample/Factory;->value()Ljava/lang/String;\\n"
+        "    move-result-object v0\\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        ".end method\\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["invocation_counts"] == {"system_load": 1}
+    assert row["system_load_path_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
