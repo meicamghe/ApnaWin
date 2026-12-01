@@ -222,3 +222,17 @@ def test_manifest_inspection_rejects_symlink_apk_before_tool_lookup(tmp_path, mo
     )
     with pytest.raises(ValueError, match="symbolic links are not accepted"):
         apk_manifest.inspect_apk_manifest(link)
+
+
+def test_parser_rejects_excessive_xml_nesting():
+    nested = "<node>" * (apk_manifest._MAX_XML_DEPTH + 1)
+    xml = "<manifest>" + nested + "</node>" * (apk_manifest._MAX_XML_DEPTH + 1) + "</manifest>"
+    with pytest.raises(ValueError, match="nesting"):
+        apk_manifest.parse_manifest_xml(xml)
+
+
+def test_parser_rejects_excessive_xml_element_count():
+    children = "<permission />" * (apk_manifest._MAX_XML_ELEMENTS + 1)
+    xml = "<manifest>" + children + "</manifest>"
+    with pytest.raises(ValueError, match="too many elements"):
+        apk_manifest.parse_manifest_xml(xml)
