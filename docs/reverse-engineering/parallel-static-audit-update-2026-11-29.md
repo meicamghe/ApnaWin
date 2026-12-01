@@ -258,3 +258,6 @@ A source-tree audit found a documentation/source mismatch:
 - Direct APK inventory and native ELF inspection used O_NOFOLLOW but could still block while opening a FIFO supplied as an APK path, because the open was blocking and regular-file validation happened only after open.
 - Added O_NONBLOCK where supported, followed by fstat regular-file checks. Native ELF inspection also caps APK file size at 2 GiB and verifies the opened file's device/inode/size/mtime/ctime snapshot after archive processing. The shared standalone native-tool opener now also uses O_NONBLOCK.
 - Added FIFO rejection tests for APK inventory and native ELF inspection. Tests not run.
+
+
+- Timeout-path follow-up: the direct-process timeout handler also used unbounded reader-thread joins after killing the analyzer process group. Those joins are now capped at one second; daemonized readers cannot keep the caller blocked if a descendant deliberately created a new session and retained the pipes. Added a POSIX regression test that cleans up an escaped child after verifying the timeout returns within a bound. Test not run.
