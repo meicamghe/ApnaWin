@@ -141,11 +141,14 @@ def analyze_native_fingerprints(extraction_dir: str | Path) -> dict[str, Any]:
     manifest_path = root / "manifest.json"
     if manifest_path.is_symlink() or not manifest_path.is_file():
         raise ValueError("native extraction manifest is missing or unsafe")
-    manifest_size = manifest_path.stat().st_size
-    if manifest_size > _MAX_MANIFEST_BYTES:
-        raise ValueError("native extraction manifest exceeds the analysis limit")
     try:
-        manifest_text = manifest_path.read_text(encoding="utf-8")
+        # Read with a sentinel byte so concurrent file growth cannot bypass
+        # the manifest cap between stat() and read_text().
+        with manifest_path.open("rb") as stream:
+            manifest_bytes = stream.read(_MAX_MANIFEST_BYTES + 1)
+        if len(manifest_bytes) > _MAX_MANIFEST_BYTES:
+            raise ValueError("native extraction manifest exceeds the analysis limit")
+        manifest_text = manifest_bytes.decode("utf-8")
         _check_json_depth(manifest_text)
         manifest = json.loads(
             manifest_text,
