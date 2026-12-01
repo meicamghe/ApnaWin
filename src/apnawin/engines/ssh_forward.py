@@ -226,18 +226,21 @@ class SSHForwardEngine:
                 raise
 
     def _close_resources(self) -> None:
-        server, self._server = self._server, None
-        thread, self._server_thread = self._server_thread, None
+        server = self._server
+        thread = self._server_thread
         if server is not None:
             if thread is not None and thread.is_alive():
                 server.shutdown()
             server.server_close()
+            self._server = None
+            self._server_thread = None
         if thread is not None and thread.is_alive():
             thread.join(timeout=2)
-        client, self._client = self._client, None
-        self._transport = None
+        client = self._client
         if client is not None:
             client.close()
+            self._client = None
+        self._transport = None
 
     def disconnect(self) -> None:
         with self._lock:
