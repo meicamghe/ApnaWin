@@ -192,9 +192,7 @@ class MainWindow(QMainWindow):
 
         heading = QLabel("ApnaWin")
         heading.setObjectName("heading")
-        self.status_label = QLabel(
-            "Disconnected — no verified VPN connection."
-        )
+        self.status_label = QLabel("Disconnected.")
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
 
         self.profile_list = QListWidget()
