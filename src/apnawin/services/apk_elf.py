@@ -515,6 +515,48 @@ def inspect_elf_bytes(data: bytes) -> dict[str, Any]:
             raise ValueError("ELF program-header table is out of bounds")
     elif program_offset:
         raise ValueError("ELF program-header table offset exists without entries")
+    interpreter_path = None
+    for index in range(program_count):
+        record_offset = program_offset + index * program_entry_size
+        if elf_class == 2:
+            p_type, _flags, p_offset, _vaddr, _paddr, p_filesz, _p_memsz, _align = (
+                struct.unpack_from(endian + "IIQQQQQQ", data, record_offset)
+            )
+        else:
+            p_type, p_offset, _vaddr, _paddr, p_filesz, _p_memsz, _flags, _align = (
+                struct.unpack_from(endian + "IIIIIIII", data, record_offset)
+            )
+        if p_type != 3:  # PT_INTERP
+            continue
+        if interpreter_path is not None:
+            raise ValueError("ELF contains multiple PT_INTERP segments")
+        if (
+            p_filesz < 2
+            or p_filesz > 4096
+            or p_offset > len(data)
+            or p_filesz > len(data) - p_offset
+        ):
+            raise ValueError("ELF PT_INTERP segment is invalid or out of bounds")
+        interpreter_bytes = data[p_offset:p_offset + p_filesz]
+        if interpreter_bytes[-1] != 0 or b"\\x00" in interpreter_bytes[:-1]:
+            raise ValueError("ELF PT_INTERP path is not a single NUL-terminated string")
+        try:
+            interpreter_path = interpreter_bytes[:-1].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError("ELF PT_INTERP path is not valid UTF-8") from exc
+        if not interpreter_path.startswith("/"):
+            raise ValueError("ELF PT_INTERP path is not absolute")
+    interpreter_present = interpreter_path is not None
+    if elf_type == 2:  # ET_EXEC
+        execution_model = "executable"
+    elif elf_type == 3 and interpreter_present:  # ET_DYN with PT_INTERP
+        execution_model = "pie_executable_candidate"
+    elif elf_type == 3:
+        execution_model = "shared_object_candidate"
+    elif elf_type == 1:  # ET_REL
+        execution_model = "relocatable_object"
+    else:
+        execution_model = "unknown"
     dynamic_symbols = 0
     jni_symbols = 0
     jni_onload = False
@@ -626,6 +668,10 @@ def inspect_elf_bytes(data: bytes) -> dict[str, Any]:
         "machine": machine,
         "machine_name": _MACHINE_NAMES.get(machine, "unknown"),
         "file_type": elf_type,
+        "execution_model": execution_model,
+        "interpreter_present": interpreter_present,
+        "interpreter_path": interpreter_path,
+        "program_header_count": program_count,
         "dynamic_symbol_table_present": dynsym_found,
         "dynamic_symbol_count": dynamic_symbols if dynsym_found else None,
         "jni_exported_symbol_count": jni_symbols if dynsym_found else None,
