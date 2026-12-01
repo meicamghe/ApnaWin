@@ -29,3 +29,8 @@ A production adapter must report failures, clean up child processes, and restore
 - Child process monitored and terminated reliably.
 - DNS/routes/TUN changes have rollback and disconnect cleanup.
 - Connection readiness and failure states tested with an authorized test server.
+
+
+## SSH dynamic-forwarding adapter
+
+The SSH adapter uses Paramiko to establish an authenticated SSH session and exposes dynamic TCP forwarding as a loopback-only SOCKS5 listener. The UI collects username/password or private-key credentials for the current session and does not add them to profile metadata. The SOCKS proxy supports TCP CONNECT; it does not provide UDP ASSOCIATE or a system-wide TUN. Xray remains the full-tunnel adapter path.
