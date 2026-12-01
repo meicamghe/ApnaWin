@@ -240,3 +240,5 @@ A source-tree audit found a documentation/source mismatch:
 - The pipe-drain phase now shares the original invocation deadline instead of using an unbounded join.
 - Added POSIX regression tests for a child holding inherited pipes after its parent exits and for a parent/child tree that exceeds timeout.
 - Tests remain unexecuted. Windows process-tree termination remains best-effort because console control events depend on process attachment and target behavior.
+
+- Windows follow-up: the CTRL_BREAK_EVENT path now waits at most 0.5 seconds before falling back to direct-process termination, and stuck pipe-reader joins are capped. Descendant termination remains best-effort on Windows; POSIX process-group termination is the fully covered path.
