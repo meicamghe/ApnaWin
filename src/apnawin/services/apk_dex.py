@@ -211,12 +211,12 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
     move_object = re.compile(r'^\s*move-object(?:/(?:from16|16))?\s+(v[0-9]+|p[0-9]+),\s*(v[0-9]+|p[0-9]+)\s*$')
     destination_register = re.compile(r'^\s+[a-z][a-z0-9/-]*\s+(v[0-9]+|p[0-9]+)(?:\s*,|\s*$)')
     wide_destination_register = re.compile(
-        r"^\\s*(?:move-wide(?:/(?:from16|16))?|move-result-wide|"
+        r"^\s*(?:move-wide(?:/(?:from16|16))?|move-result-wide|"
         r"const-wide(?:/(?:16|32|high16))?|aget-wide|iget-wide|sget-wide|"
         r"(?:add|sub|mul|div|rem|and|or|xor|shl|shr|ushr)-(?:long|double)(?:/2addr)?|"
         r"neg-(?:long|double)|not-long|"
         r"(?:int|long|float|double|byte|char|short)-to-(?:long|double))"
-        r"\\s+(v[0-9]+|p[0-9]+)(?:\\s*,|\\s*$)"
+        r"\s+(v[0-9]+|p[0-9]+)(?:\s*,|\s*$)"
     )
     safe_library_name = re.compile(r"^[A-Za-z0-9_]{1,120}$")
     native_basename = re.compile(r"(lib[A-Za-z0-9_.+-]{1,120}\.so)$")
