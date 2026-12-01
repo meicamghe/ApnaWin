@@ -280,3 +280,11 @@ A source-tree audit found a documentation/source mismatch:
 - A parser review found that functab PC-entry offsets were required to increase, but the associated _func record offsets were only checked against the start of the record area. Duplicate or backward function-record offsets could therefore cause two PC entries to reuse the same metadata record.
 - The parser now requires function-record offsets to increase strictly alongside PC-entry offsets. Added a fixture regression that redirects the second entry to the first record and expects rejection.
 - This is a structural consistency check, not new evidence about the target APK's Go runtime. Test not run.
+
+### Z. Shared local-store read hardening — 2026-12-01
+
+- A cross-module audit found three local JSON stores that performed bounded reads but opened their path directly: profile metadata, the normalized remote-catalog cache, and the encrypted Xray configuration store.
+- Added storage/_safe_file.py with one bounded descriptor reader: preflight leaf-symlink rejection, O_NOFOLLOW/O_NONBLOCK where supported, fstat regular-file enforcement, limit-plus-one reads, and before/after device/inode/size/mtime/ctime checks.
+- Routed all three stores through the helper. Missing-file semantics are preserved: profile loading still raises FileNotFoundError, remote-catalog loading still returns None, and Xray config lookup still treats a missing store as empty.
+- Added integrated symlink/FIFO tests for all three stores and helper tests for bounded reads, oversize rejection, missing-file semantics, symlink-swap resistance, and nonblocking FIFO rejection.
+- Tests are authored but not executed. On platforms without O_NOFOLLOW, pre-open symlink checks remain but cannot guarantee atomic no-follow behavior against a concurrent leaf-path swap.
