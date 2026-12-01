@@ -42,6 +42,9 @@ def _validate_entry(info: zipfile.ZipInfo) -> None:
         raise ValueError("APK contains an encrypted ZIP entry")
     if stat.S_ISLNK(info.external_attr >> 16):
         raise ValueError("APK contains a symbolic-link ZIP entry")
+    member_type = stat.S_IFMT(info.external_attr >> 16)
+    if member_type not in (0, stat.S_IFREG, stat.S_IFDIR):
+        raise ValueError("APK contains a non-regular special-file ZIP entry")
     if info.file_size < 0 or info.compress_size < 0:
         raise ValueError("APK contains invalid ZIP size metadata")
     if info.file_size > _MAX_ENTRY_UNCOMPRESSED_BYTES:
