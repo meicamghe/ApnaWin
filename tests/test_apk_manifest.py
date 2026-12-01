@@ -206,3 +206,19 @@ def test_manifest_inspector_rejects_invalid_timeout_before_tool_lookup(
     )
     with pytest.raises(ValueError, match="timeout is outside"):
         apk_manifest.inspect_apk_manifest(apk, timeout=timeout)
+
+
+def test_manifest_inspection_rejects_symlink_apk_before_tool_lookup(tmp_path, monkeypatch):
+    target = tmp_path / "real.apk"
+    target.write_bytes(b"placeholder")
+    link = tmp_path / "linked.apk"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    monkeypatch.setattr(
+        apk_manifest.shutil, "which",
+        lambda _: pytest.fail("symlink APK must be rejected before tool lookup"),
+    )
+    with pytest.raises(ValueError, match="symbolic links are not accepted"):
+        apk_manifest.inspect_apk_manifest(link)
