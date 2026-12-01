@@ -148,18 +148,7 @@ def test_ssh_authentication_failure_resets_engine_state(ssh_profile, monkeypatch
 
 
 
-def test_ssh_engine_loads_encrypted_private_key_with_separate_passphrase(ssh_profile, monkeypatch):
-    client = FakeSSHClient()
-    loaded = object()
-    calls = []
-    fake_paramiko = types.SimpleNamespace(
-        SSHClient=lambda: client,
-        AutoAddPolicy=type("AutoAddPolicy", (), {}),
-        PKey=types.SimpleNamespace(
-            from_path=lambda path, passphrase=None: calls.append((path, passphrase)) or loaded
-        ),
-    )
-    monkeypatch.setitem(sys.modules, "paramiko", fake_paramiko)
+def test_ssh_engine_passes_private_key_and_passphrase_to_paramiko(ssh_profile, fake_paramiko):
     engine = SSHForwardEngine(
         username="alice",
         password="account-password",
@@ -167,7 +156,7 @@ def test_ssh_engine_loads_encrypted_private_key_with_separate_passphrase(ssh_pro
         key_passphrase="key-passphrase",
     )
     engine.connect(ssh_profile)
-    assert calls == [("C:/keys/id_ed25519", "key-passphrase")]
-    assert client.connect_args["password"] == "account-password"
-    assert client.connect_args["pkey"] is loaded
+    assert fake_paramiko.connect_args["password"] == "account-password"
+    assert fake_paramiko.connect_args["key_filename"] == "C:/keys/id_ed25519"
+    assert fake_paramiko.connect_args["passphrase"] == "key-passphrase"
     engine.disconnect()
