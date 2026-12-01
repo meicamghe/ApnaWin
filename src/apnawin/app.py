@@ -172,6 +172,30 @@ class SSHConnectWorker(QThread):
         self.connected.emit(self.engine)
 
 
+
+class XrayConnectWorker(QThread):
+    connected = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, config_store_path: Path, profile_name: str, parent=None) -> None:
+        super().__init__(parent)
+        self.config_store_path = config_store_path
+        self.profile_name = profile_name
+        self.process: ElevatedXrayProcess | None = None
+
+    def run(self) -> None:
+        try:
+            self.process = ElevatedXrayProcess.launch(
+                program_files_helper_path(),
+                self.config_store_path,
+                self.profile_name,
+            )
+        except Exception as exc:
+            self.failed.emit(f"{type(exc).__name__}: {exc}")
+            return
+        self.connected.emit(self.process)
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -189,6 +213,8 @@ class MainWindow(QMainWindow):
         self.profile_storage_writable = True
         self.ssh_engine: SSHForwardEngine | None = None
         self.ssh_worker: SSHConnectWorker | None = None
+        self.xray_process: ElevatedXrayProcess | None = None
+        self.xray_worker: XrayConnectWorker | None = None
 
         heading = QLabel("ApnaWin")
         heading.setObjectName("heading")
@@ -230,7 +256,7 @@ class MainWindow(QMainWindow):
         self.connect_button = QPushButton("Connect")
         self.connect_button.setEnabled(False)
         self.connect_button.setToolTip("Select an SSH profile to start an SSH SOCKS5 proxy.")
-        self.connect_button.clicked.connect(self._toggle_ssh_connection)
+        self.connect_button.clicked.connect(self._toggle_connection)
 
         layout = QVBoxLayout()
         layout.addWidget(heading)
@@ -318,16 +344,21 @@ class MainWindow(QMainWindow):
             and config_store_ok
             and profile.transport == Transport.XRAY
         )
-        self.connect_button.setEnabled(
-            self.ssh_engine is not None
-            or (self.ssh_worker is None and profile.transport == Transport.SSH)
+        connected = self.ssh_engine is not None or self.xray_process is not None
+        connecting = self.ssh_worker is not None or self.xray_worker is not None
+        can_connect = (
+            profile.transport == Transport.SSH
+            or (profile.transport == Transport.XRAY and has_xray_config)
         )
-        self.connect_button.setText("Disconnect" if self.ssh_engine is not None else "Connect")
-        self.connect_button.setToolTip(
-            "Start an authenticated SSH dynamic SOCKS5 proxy."
-            if profile.transport == Transport.SSH
-            else "This profile type does not yet have a connectable adapter."
-        )
+        self.connect_button.setEnabled(connected or (not connecting and can_connect))
+        self.connect_button.setText("Disconnect" if connected else "Connect")
+        if profile.transport == Transport.SSH:
+            tooltip = "Start an authenticated SSH dynamic SOCKS5 proxy."
+        elif profile.transport == Transport.XRAY and has_xray_config:
+            tooltip = "Start the imported full-tunnel Xray configuration (UAC required)."
+        else:
+            tooltip = "Import a valid Xray TUN config or select an SSH profile to connect."
+        self.connect_button.setToolTip(tooltip)
         details = (
             f"{profile.transport.value.upper()}  •  "
             f"{profile.endpoint_host}:{profile.endpoint_port}"
@@ -337,7 +368,7 @@ class MainWindow(QMainWindow):
         self.profile_details.setText(details)
 
 
-    def _toggle_ssh_connection(self) -> None:
+    def _toggle_connection(self) -> None:
         if self.ssh_engine is not None:
             try:
                 self.ssh_engine.disconnect()
@@ -349,7 +380,21 @@ class MainWindow(QMainWindow):
                 return
             self.ssh_engine = None
             self.profile_list.setEnabled(True)
-            self.connect_button.setText("Connect")
+            self.status_label.setText("Disconnected.")
+            self._show_selected_profile(self.profile_list.currentRow())
+            return
+
+        if self.xray_process is not None:
+            try:
+                self.xray_process.close()
+            except Exception as exc:
+                self.status_label.setText(
+                    f"Xray disconnect failed: {type(exc).__name__}: {exc}"
+                )
+                QMessageBox.warning(self, "Xray disconnect", self.status_label.text())
+                return
+            self.xray_process = None
+            self.profile_list.setEnabled(True)
             self.status_label.setText("Disconnected.")
             self._show_selected_profile(self.profile_list.currentRow())
             return
@@ -358,26 +403,76 @@ class MainWindow(QMainWindow):
         if not 0 <= row < len(self.profiles):
             return
         profile = self.profiles[row]
-        if profile.transport != Transport.SSH:
-            QMessageBox.information(self, "SSH connection", "Select an SSH profile to connect.")
+
+        if profile.transport == Transport.SSH:
+            dialog = SSHCredentialsDialog(self)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            engine = SSHForwardEngine(
+                **dialog.credentials(),
+                known_hosts_path=self.profiles_path.with_name("ssh_known_hosts"),
+            )
+            worker = SSHConnectWorker(engine, profile, self)
+            self.ssh_worker = worker
+            worker.connected.connect(self._ssh_connected)
+            worker.failed.connect(self._ssh_connect_failed)
+            worker.finished.connect(self._ssh_worker_finished)
+            self.connect_button.setEnabled(False)
+            self.profile_list.setEnabled(False)
+            self.status_label.setText(
+                f"Connecting to {profile.endpoint_host}:{profile.endpoint_port}…"
+            )
+            worker.start()
             return
 
-        dialog = SSHCredentialsDialog(self)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        engine = SSHForwardEngine(
-            **dialog.credentials(),
-            known_hosts_path=self.profiles_path.with_name("ssh_known_hosts"),
+        if profile.transport == Transport.XRAY:
+            try:
+                if not self.xray_config_store.has_config(profile.name):
+                    raise ValueError("Import an Xray TUN configuration before connecting.")
+            except (OSError, ValueError, KeyError) as exc:
+                QMessageBox.warning(self, "Xray configuration", str(exc))
+                return
+            worker = XrayConnectWorker(
+                self.xray_config_store.path,
+                profile.name,
+                self,
+            )
+            self.xray_worker = worker
+            worker.connected.connect(self._xray_connected)
+            worker.failed.connect(self._xray_connect_failed)
+            worker.finished.connect(self._xray_worker_finished)
+            self.connect_button.setEnabled(False)
+            self.profile_list.setEnabled(False)
+            self.status_label.setText("Starting Xray full-tunnel connection (UAC may appear)…")
+            worker.start()
+
+    def _xray_connected(self, process: ElevatedXrayProcess) -> None:
+        self.xray_process = process
+        self.connect_button.setText("Disconnect")
+        self.connect_button.setEnabled(True)
+        self.status_label.setText(
+            "VPN connected. Xray TUN, IPv4/IPv6 routes and configured DNS are ready."
         )
-        worker = SSHConnectWorker(engine, profile, self)
-        self.ssh_worker = worker
-        worker.connected.connect(self._ssh_connected)
-        worker.failed.connect(self._ssh_connect_failed)
-        worker.finished.connect(self._ssh_worker_finished)
-        self.connect_button.setEnabled(False)
-        self.profile_list.setEnabled(False)
-        self.status_label.setText(f"Connecting to {profile.endpoint_host}:{profile.endpoint_port}…")
-        worker.start()
+
+    def _xray_connect_failed(self, message: str) -> None:
+        self.profile_list.setEnabled(True)
+        self.status_label.setText(f"Xray connection failed: {message}")
+        self.connect_button.setText("Connect")
+        row = self.profile_list.currentRow()
+        enabled = False
+        if 0 <= row < len(self.profiles):
+            profile = self.profiles[row]
+            enabled = (
+                profile.transport == Transport.SSH
+                or (
+                    profile.transport == Transport.XRAY
+                    and self.xray_config_store.has_config(profile.name)
+                )
+            )
+        self.connect_button.setEnabled(enabled)
+
+    def _xray_worker_finished(self) -> None:
+        self.xray_worker = None
 
     def _ssh_connected(self, engine: SSHForwardEngine) -> None:
         self.ssh_engine = engine
@@ -411,12 +506,25 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
             self.ssh_engine = None
+        if self.xray_process is not None:
+            try:
+                self.xray_process.close()
+            except Exception:
+                pass
+            self.xray_process = None
         if self.ssh_worker is not None and self.ssh_worker.isRunning():
             self.ssh_worker.wait(40000)
             try:
                 self.ssh_worker.engine.disconnect()
             except Exception:
                 pass
+        if self.xray_worker is not None and self.xray_worker.isRunning():
+            self.xray_worker.wait(40000)
+            if self.xray_worker.process is not None:
+                try:
+                    self.xray_worker.process.close()
+                except Exception:
+                    pass
         super().closeEvent(event)
 
     def _add_profile(self) -> None:
