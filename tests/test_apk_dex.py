@@ -1150,16 +1150,16 @@ def test_linkage_scanner_does_not_keep_string_array_after_register_reuse():
         "    const-wide v0, 0x0000000000000001",
         "    move-wide v0, v2",
         "    add-long/2addr v0, v2",
-        "    invoke-static {}, Lcom/example/Value;->get()J\\n    move-result-wide v0",
+        "    invoke-static {}, Lcom/example/Value;->get()J\n    move-result-wide v0",
     ],
 )
 def test_wide_register_writes_invalidate_both_halves_of_stale_string_facts(wide_write):
     output = (
-        ".method private loadAfterWideWrite()V\\n"
-        '    const-string v1, "/tmp/libdecoy.so"\\n'
-        f"{wide_write}\\n"
-        "    invoke-static {v1}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
-        ".end method\\n"
+        ".method private loadAfterWideWrite()V\n"
+        '    const-string v1, "/tmp/libdecoy.so"\n'
+        f"{wide_write}\n"
+        "    invoke-static {v1}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
@@ -1169,15 +1169,15 @@ def test_wide_register_writes_invalidate_both_halves_of_stale_string_facts(wide_
 
 def test_wide_register_write_invalidates_string_array_alias_in_second_half():
     output = (
-        ".method private launchAfterWideWrite()V\\n"
-        "    const/4 v0, 0x1\\n"
-        "    new-array v2, v0, [Ljava/lang/String;\\n"
-        '    const-string v3, "libdecoy.so"\\n'
-        "    aput-object v3, v2, v0\\n"
-        "    move-object v1, v2\\n"
-        "    const-wide v0, 0x0000000000000001\\n"
-        "    invoke-direct {v4, v1}, Ljava/lang/ProcessBuilder;-><init>([Ljava/lang/String;)V\\n"
-        ".end method\\n"
+        ".method private launchAfterWideWrite()V\n"
+        "    const/4 v0, 0x1\n"
+        "    new-array v2, v0, [Ljava/lang/String;\n"
+        '    const-string v3, "libdecoy.so"\n'
+        "    aput-object v3, v2, v0\n"
+        "    move-object v1, v2\n"
+        "    const-wide v0, 0x0000000000000001\n"
+        "    invoke-direct {v4, v1}, Ljava/lang/ProcessBuilder;-><init>([Ljava/lang/String;)V\n"
+        ".end method\n"
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
