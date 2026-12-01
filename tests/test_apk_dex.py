@@ -976,7 +976,7 @@ def test_dex_commands_share_caller_aggregate_deadline(tmp_path, monkeypatch):
         timeouts.append(timeout)
         clock["now"] += 2.0
         if args[:2] == ["dex", "list"]:
-            return "classes.dex\\n"
+            return "classes.dex\n"
         if args[:2] == ["dex", "packages"]:
             return ""
         if args[:2] == ["dex", "references"]:
@@ -1084,11 +1084,11 @@ def test_linkage_scanner_drops_register_facts_after_terminators_and_switches():
 
 def test_linkage_scanner_invalidates_string_fact_when_register_is_overwritten():
     output = (
-        ".method private overwrittenRegister()V\\n"
-        '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
-        "    const/4 v0, 0x0\\n"
-        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
-        ".end method\\n"
+        ".method private overwrittenRegister()V\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\n'
+        "    const/4 v0, 0x0\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
@@ -1099,12 +1099,12 @@ def test_linkage_scanner_invalidates_string_fact_when_register_is_overwritten():
 
 def test_linkage_scanner_invalidates_string_fact_on_move_result_overwrite():
     output = (
-        ".method private overwrittenByResult()V\\n"
-        '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
-        "    invoke-static {}, Lexample/Factory;->value()Ljava/lang/String;\\n"
-        "    move-result-object v0\\n"
-        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
-        ".end method\\n"
+        ".method private overwrittenByResult()V\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\n'
+        "    invoke-static {}, Lexample/Factory;->value()Ljava/lang/String;\n"
+        "    move-result-object v0\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\n"
+        ".end method\n"
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
