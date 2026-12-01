@@ -185,7 +185,7 @@ def _strip_smali_comment(line: str) -> str:
         elif character == '"':
             quoted = True
         elif character == "#":
-            return line[:index]
+            return line[:index].rstrip()
     return line
 
 
@@ -262,6 +262,12 @@ def _parse_dex_linkage_evidence(output: str) -> dict[str, Any]:
                 "method_ordinal": current["method_ordinal"],
                 "invocation_kinds": sorted(current["invocation_kinds"]),
                 "invocation_counts": dict(sorted(current["invocation_counts"].items())),
+                "runtime_exec_calls": current["invocation_counts"].get("runtime_exec", 0),
+                "process_builder_calls": current["invocation_counts"].get("process_builder", 0),
+                "process_builder_start_calls": current["invocation_counts"].get("process_builder_start", 0),
+                "system_load_calls": current["invocation_counts"].get("system_load", 0),
+                "system_load_library_calls": current["invocation_counts"].get("system_load_library", 0),
+                "dynamic_dex_loader_calls": current["invocation_counts"].get("dynamic_dex_loader", 0),
                 "native_library_literals": sorted(current["native_library_literals"]),
                 "system_load_library_names": sorted(current["system_load_library_names"]),
                 "system_load_path_basenames": sorted(current["system_load_path_basenames"]),
@@ -750,16 +756,17 @@ def inspect_apk_dex(
     if any(name not in linkage_by_class for name in scan_targets):
         linkage_scan_truncated = True
     linkage_evidence = [
-        {"class_name": name, **linkage_by_class[name]}
+        {"class_name": name, **evidence}
         for name in scan_targets
-        if any((
-            linkage_by_class[name]["runtime_exec_calls"],
-            linkage_by_class[name]["process_builder_calls"],
-            linkage_by_class[name]["process_builder_start_calls"],
-            linkage_by_class[name]["system_load_calls"],
-            linkage_by_class[name]["system_load_library_calls"],
-            linkage_by_class[name]["dynamic_dex_loader_calls"],
-            any(row["native_library_literals"] for row in linkage_by_class[name]["methods_with_evidence"]),
+        if (evidence := linkage_by_class.get(name)) is not None
+        and any((
+            evidence["runtime_exec_calls"],
+            evidence["process_builder_calls"],
+            evidence["process_builder_start_calls"],
+            evidence["system_load_calls"],
+            evidence["system_load_library_calls"],
+            evidence["dynamic_dex_loader_calls"],
+            any(row["native_library_literals"] for row in evidence["methods_with_evidence"]),
         ))
     ]
 
