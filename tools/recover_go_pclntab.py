@@ -221,10 +221,15 @@ def recover_go_pclntab(data: bytes, pclntab_va: int, allow_stomped_magic: bool =
     text_base = text_start
     records: list[dict[str, Any]] = []
     previous_entry = -1
+    previous_func_off = -1
     for index in range(nfunc):
         entry_off, func_off = struct.unpack_from("<II", table, index * 8)
-        if entry_off <= previous_entry or func_off < table_size:
-            raise ValueError("Go functab entries are not strictly ordered or function offsets are invalid")
+        if (
+            entry_off <= previous_entry
+            or func_off < table_size
+            or func_off <= previous_func_off
+        ):
+            raise ValueError("Go functab entries or function-record offsets are not strictly ordered")
         func_va = pclntab_va + pcln_off + func_off
         if func_va < metadata_segment[0] or func_va + 8 > metadata_end:
             raise ValueError("Go function record is outside the pclntab metadata segment")
@@ -239,6 +244,7 @@ def recover_go_pclntab(data: bytes, pclntab_va: int, allow_stomped_magic: bool =
             raise ValueError("Go function name contains control characters")
         records.append({"index": index, "entry_offset": entry_off, "function_offset": func_off, "name": name})
         previous_entry = entry_off
+        previous_func_off = func_off
     end_entry = struct.unpack_from("<I", table, nfunc * 8)[0]
     if text_base == 0:
         symbols_by_name: dict[str, list[tuple[int, int]]] = {}
