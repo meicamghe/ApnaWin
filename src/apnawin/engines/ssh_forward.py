@@ -177,17 +177,13 @@ class SSHForwardEngine:
                 if self.known_hosts_path and self.known_hosts_path.exists():
                     client.load_host_keys(str(self.known_hosts_path))
                 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-                private_key = None
-                if self.key_filename:
-                    private_key = paramiko.PKey.from_path(
-                        self.key_filename, passphrase=self.key_passphrase
-                    )
                 client.connect(
                     hostname=profile.endpoint_host,
                     port=profile.endpoint_port,
                     username=self.username,
                     password=self.password,
-                    pkey=private_key,
+                    key_filename=self.key_filename,
+                    passphrase=self.key_passphrase,
                     timeout=self.timeout,
                     banner_timeout=self.timeout,
                     auth_timeout=self.timeout,
