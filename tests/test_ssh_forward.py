@@ -99,7 +99,7 @@ def test_ssh_engine_authenticates_and_starts_loopback_socks(ssh_profile, fake_pa
 
     proxy = socket.create_connection(engine.local_proxy_address, timeout=2)
     proxy.sendall(b"\x05\x01\x00")
-    assert proxy.recv(2) == b"\x05\x00"
+    assert _read_exact(proxy, 2) == b"\x05\x00"
     host = b"example.org"
     proxy.sendall(b"\x05\x01\x00\x03" + bytes([len(host)]) + host + (443).to_bytes(2, "big"))
     assert _read_exact(proxy, 10) == b"\x05\x00\x00\x01" + bytes(6)
