@@ -6,6 +6,7 @@ returned, never arbitrary manifest text or resource values.
 """
 from __future__ import annotations
 
+import io
 import math
 import re
 import shutil
@@ -19,6 +20,8 @@ _ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 _MAX_APKANALYZER_OUTPUT = 4 * 1024 * 1024
 _MAX_APKANALYZER_TIMEOUT_SECONDS = 30
 _MAX_REPORTED_ITEMS = 512
+_MAX_XML_DEPTH = 64
+_MAX_XML_ELEMENTS = 10_000
 _COMPONENT_TAGS = ("activity", "activity-alias", "service", "receiver", "provider")
 _VPN_BIND_PERMISSION = "android.permission.BIND_VPN_SERVICE"
 _PACKAGE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*\Z")
@@ -55,9 +58,26 @@ def parse_manifest_xml(xml_text: str) -> dict[str, Any]:
     if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
         raise ValueError("manifest XML declarations are not allowed")
     try:
+        # Preflight structure before building the full tree. Clear completed
+        # elements so the validation pass does not retain a second full tree.
+        depth = 0
+        element_count = 0
+        for event, _element in ET.iterparse(io.StringIO(xml_text), events=("start", "end")):
+            if event == "start":
+                depth += 1
+                element_count += 1
+                if depth > _MAX_XML_DEPTH:
+                    raise ValueError("manifest XML nesting exceeds the analysis limit")
+                if element_count > _MAX_XML_ELEMENTS:
+                    raise ValueError("manifest XML contains too many elements")
+            else:
+                depth -= 1
+                _element.clear()
         root = ET.fromstring(xml_text)
-    except ET.ParseError as exc:
-        raise ValueError("apkanalyzer did not return valid manifest XML") from exc
+    except ValueError:
+        raise
+    except (ET.ParseError, RecursionError) as exc:
+        raise ValueError("apkanalyzer did not return valid bounded manifest XML") from exc
     if root.tag != "manifest":
         raise ValueError("apkanalyzer output is not an Android manifest")
 
