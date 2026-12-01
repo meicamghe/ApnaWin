@@ -61,7 +61,7 @@ def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
                     or stat.S_ISLNK(info.external_attr >> 16)
                     or info.file_size > _MAX_NATIVE_MEMBER_BYTES
                 ):
-                    raise ValueError("native member is encrypted or exceeds the size limit")
+                    raise ValueError("native member is encrypted, symlinked, or exceeds the size limit")
                 total_bytes += info.file_size
                 if total_bytes > _MAX_TOTAL_NATIVE_BYTES:
                     raise ValueError("native members exceed the aggregate analysis limit")
