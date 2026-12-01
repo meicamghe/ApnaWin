@@ -161,7 +161,13 @@ def analyze_native_fingerprints(extraction_dir: str | Path) -> dict[str, Any]:
     entries = manifest.get("libraries")
     if not isinstance(entries, list) or len(entries) > _MAX_FILES:
         raise ValueError("native extraction manifest has an invalid library list")
-    if "extracted_library_count" in manifest and manifest["extracted_library_count"] != len(entries):
+    if (
+        "extracted_library_count" in manifest
+        and (
+            type(manifest["extracted_library_count"]) is not int
+            or manifest["extracted_library_count"] != len(entries)
+        )
+    ):
         raise ValueError("native extraction manifest library count is inconsistent")
 
     rows = []
