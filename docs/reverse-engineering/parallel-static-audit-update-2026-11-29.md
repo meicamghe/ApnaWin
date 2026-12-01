@@ -261,3 +261,11 @@ A source-tree audit found a documentation/source mismatch:
 
 
 - Timeout-path follow-up: the direct-process timeout handler also used unbounded reader-thread joins after killing the analyzer process group. Those joins are now capped at one second; daemonized readers cannot keep the caller blocked if a descendant deliberately created a new session and retained the pipes. Added a POSIX regression test that cleans up an escaped child after verifying the timeout returns within a bound. Test not run.
+
+
+### X. Native fingerprint input descriptor hardening — 2026-12-01
+
+- The fingerprint analyzer checked manifest/library paths for symlinks and regular-file status, but later reopened them by pathname. A symlink swap or FIFO substitution between those checks and open could redirect the read or block the analyzer.
+- Both manifest and extracted library reads now use a bounded descriptor helper with O_NOFOLLOW and O_NONBLOCK where available, fstat regular-file checks, a sentinel read, and before/after device/inode/size/mtime/ctime consistency checks.
+- Added tests for symlinked manifests, symlinked library members, and FIFO library members. Tests not run.
+- On platforms without O_NOFOLLOW, the pre-open symlink check remains but cannot provide the same atomic race protection.
