@@ -1,7 +1,7 @@
 diff --git a/objfile/elf.go b/objfile/elf.go
 --- a/objfile/elf.go
 +++ b/objfile/elf.go
-@@ -298,3 +298,38 @@
+@@ -298,3 +298,40 @@
  	return candidates, nil
  }
  
@@ -42,13 +42,13 @@ diff --git a/objfile/elf.go b/objfile/elf.go
 +	return -1
 +}
 +
-@@ -304,5 +339,4 @@
+@@ -304,5 +341,4 @@
  	var secStart uint64
  	var moduledata []uint8
  	var moduledataVA uint64
 -scan:
  	for _, sec := range f.elf.Sections {
-@@ -335,16 +369,8 @@
+@@ -335,16 +371,8 @@
 -		moduledata_idx := bytes.Index(data, pclntabVA_bytes)
 +		moduledata_idx := findModuleDataOffset(data, pclntabVA_bytes, sec.Size, sec.Addr, ignorelist)
  		if moduledata_idx != -1 && moduledata_idx < int(sec.Size) {
@@ -70,7 +70,7 @@ diff --git a/objfile/elf_moduledata_scan_test.go b/objfile/elf_moduledata_scan_t
 new file mode 100644
 --- /dev/null
 +++ b/objfile/elf_moduledata_scan_test.go
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,53 @@
 +package objfile
 +
 +import "testing"
