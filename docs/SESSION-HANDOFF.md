@@ -624,3 +624,15 @@ Validation status: source and test files were re-fetched from the branch and key
 - Moved DEX aggregate-deadline validation before `apkanalyzer` lookup, matching the existing test contract and avoiding unnecessary tool discovery for invalid input.
 - Re-fetched and statically verified the updated source and test files. **No tests were executed**. No APK/ELF binaries, CI, Windows build, PR, merge, Codespaces, or `main` branch changes.
 - The 120-second split-set deadline remains scoped to manifest/DEX analyzer subprocesses; bounded APK inventory and native ELF parsing are not wall-clock-cancelled.
+
+
+## External research branch audit and native tooling — 2026-12-01
+
+- Reviewed the native extraction, UDPQ, catalog, pclntab and VPN research branches. The branch-by-branch disposition and evidence boundaries are recorded in docs/reverse-engineering/external-branch-audit-and-native-tools-2026-12-01.md.
+- Ported only the static APK-native inventory, verified extraction and redacted fingerprint tools from re/apk-native-extract. No Windows application/runtime code or workflow files were copied.
+- Added regression tests for multi-split inventory, SHA-256-verified extraction, symlink/duplicate-entry rejection, redacted marker output and strict manifest parsing.
+- Fingerprint scanning uses regex finditer counting rather than findall list allocation. Its input manifest now rejects duplicate keys, non-finite constants and excessive nesting.
+- The new tools and tests are authored but have not been executed. No fresh native inventory, extraction, or hash match is claimed.
+- The external GoReSym moduledata scanner patch is a candidate fix only; it has not been applied to GoReSym, built, or tested against libudpqtwo.so.
+- Current APNA UDPQ evidence strongly indicates StarUDP/Hysteria-v1-derived QUIC family lineage, but APNA's actual ALPN, SNI, authentication, rate/packet settings, process owner and live provider acceptance remain unresolved.
+- No Codespaces, CI, Windows build, native binary execution, protected-DEX bypass, PR, merge or main-branch change was performed.
