@@ -689,3 +689,8 @@ Validation status: source and test files were re-fetched from the branch and key
 
 - `apk_elf.inspect_apk_native_libraries` now independently rejects duplicate ZIP member names, caps archive-directory entries, validates inventory ABI/library components, verifies the exact member is a regular non-symlink file with the expected size, and opens its `ZipInfo` object directly. This closes an ambiguity at the public inspection boundary even when the caller did not obtain its inventory from `inspect_apk`.
 - Regression tests cover duplicate archive names and traversal-like/invalid inventory components. Tests have not been executed.
+
+
+## Standalone native inventory special-file parity — 2026-12-01
+
+- tools/inventory_apk_native.py now rejects ZIP native entries with Unix file types other than unspecified or regular file, aligning it with the ELF inspection tool. Added FIFO member regression coverage; tests have not been executed.
