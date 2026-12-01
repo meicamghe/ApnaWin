@@ -188,3 +188,13 @@ def test_store_rejects_excessive_json_nesting_before_validation(tmp_path):
     raw = b'{"inbounds":[],"outbounds":[],"extra":' + nested.encode("ascii") + b"}"
     with pytest.raises(ValueError, match="nesting"):
         store.save("Office", raw)
+
+
+def test_store_rejects_excessive_json_nesting_in_encrypted_index(tmp_path):
+    path = tmp_path / "xray-configs.json"
+    nested = "[" * 40 + "0" + "]" * 40
+    path.write_text('{"format_version":1,"configs":' + nested + "}", encoding="utf-8")
+    protect, unprotect = fake_crypto()
+    store = XrayConfigStore(path, protect=protect, unprotect=unprotect)
+    with pytest.raises(ValueError, match="nesting"):
+        store.has_config("Office")
