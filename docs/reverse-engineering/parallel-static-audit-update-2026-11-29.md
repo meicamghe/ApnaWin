@@ -231,3 +231,12 @@ A source-tree audit found a documentation/source mismatch:
 - Added a streaming preflight pass capped at 64 nested elements and 10,000 total elements. Completed nodes are cleared during this pass; the allowlisted metadata parser then builds its bounded tree.
 - Parser errors and recursion failures are normalized to a safe ValueError. Regression tests cover depth and element-count limits.
 - Tests remain unexecuted.
+
+
+### U. APK Analyzer descendant-process timeout hardening — 2026-12-01
+
+- The bounded output runner previously waited indefinitely for reader threads after the direct process exited. A spawned descendant could inherit stdout/stderr and keep the pipe open, bypassing the nominal timeout.
+- The runner now creates a separate POSIX session / process group and kills that group on timeout, output overflow, or a reader that exceeds the shared deadline. Windows launches use a new process group and attempt CTRL_BREAK_EVENT before falling back to killing the direct process.
+- The pipe-drain phase now shares the original invocation deadline instead of using an unbounded join.
+- Added POSIX regression tests for a child holding inherited pipes after its parent exits and for a parent/child tree that exceeds timeout.
+- Tests remain unexecuted. Windows process-tree termination remains best-effort because console control events depend on process attachment and target behavior.
