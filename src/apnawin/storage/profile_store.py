@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Iterable
 
 from apnawin.domain.profile import ConnectionProfile, Transport
+from apnawin.storage._safe_file import read_regular_file
 
 
 _FORMAT_VERSION = 1
@@ -75,12 +76,14 @@ def load_profiles(path: str | Path) -> list[ConnectionProfile]:
     """Load bounded profile JSON, rejecting duplicate keys and malformed records."""
     source = Path(path)
     try:
-        with source.open("rb") as stream:
-            raw = stream.read(MAX_PROFILE_FILE_BYTES + 1)
-        if len(raw) > MAX_PROFILE_FILE_BYTES:
-            raise ValueError(
+        raw = read_regular_file(
+            source,
+            MAX_PROFILE_FILE_BYTES,
+            unsafe_message="Profile file must be a non-symlink regular file",
+            oversized_message=(
                 f"Profile file exceeds the {MAX_PROFILE_FILE_BYTES}-byte storage limit"
-            )
+            ),
+        )
         document = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValueError("Profile file must contain valid UTF-8") from exc
