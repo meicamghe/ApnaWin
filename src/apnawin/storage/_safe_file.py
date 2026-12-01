@@ -21,6 +21,8 @@ def read_regular_file(path: str | Path, limit: int, *, unsafe_message: str, over
     )
     try:
         descriptor = os.open(source, flags)
+    except FileNotFoundError:
+        raise
     except OSError as exc:
         raise OSError(unsafe_message) from exc
     with os.fdopen(descriptor, "rb") as stream:
