@@ -710,3 +710,6 @@ Validation status: source and test files were re-fetched from the branch and key
 
 - `apk_dex.py` strips Smali `#` comments before linkage analysis without truncating hashes inside quoted literals; escaped quotes are handled.
 - Added regression coverage for full-line/inline comment decoys and a real library path containing `#`. Pytest has not been run.
+
+
+- 2026-12-01 native extraction rollback follow-up: failure cleanup now removes only files/directories created by the current extraction and verifies their device/inode identity before unlink/rmdir. This avoids recursively deleting unrelated files that appear in the caller's output directory and avoids unlinking a replacement object at a tracked path. A regression injects a second-member failure while creating an unrelated file; authored, not run.
