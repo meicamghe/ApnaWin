@@ -88,3 +88,44 @@ def test_rejects_symlink_output_directory(tmp_path):
     with pytest.raises(ValueError, match="must not be a symlink"):
         extract_apk_native.extract_native_libraries([apk], output_link)
     assert list(real_output.iterdir()) == []
+
+
+def test_failure_cleanup_preserves_unowned_files_added_during_extraction(tmp_path, monkeypatch):
+    apk = tmp_path / "base.apk"
+    first, second = b"first-library", b"second-library"
+    _write_apk(apk, [
+        ("lib/arm64-v8a/libfirst.so", first),
+        ("lib/arm64-v8a/libsecond.so", second),
+    ])
+    output = tmp_path / "out"
+    report = {
+        "libraries": [
+            {
+                "apk": "base.apk", "abi": "arm64-v8a", "library": "libfirst.so",
+                "entry": "lib/arm64-v8a/libfirst.so", "size_bytes": len(first),
+                "sha256": hashlib.sha256(first).hexdigest(), "elf_error": None,
+            },
+            {
+                "apk": "base.apk", "abi": "arm64-v8a", "library": "libsecond.so",
+                "entry": "lib/arm64-v8a/libsecond.so", "size_bytes": len(second),
+                "sha256": hashlib.sha256(second).hexdigest(), "elf_error": None,
+            },
+        ],
+    }
+    monkeypatch.setattr(extract_apk_native, "inventory_native_libraries", lambda _paths: report)
+    original_open = zipfile.ZipFile.open
+    calls = {"count": 0}
+
+    def inject_foreign_file(archive, name, *args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            (output / "foreign.txt").write_text("leave me", encoding="utf-8")
+            raise OSError("injected extraction failure")
+        return original_open(archive, name, *args, **kwargs)
+
+    monkeypatch.setattr(zipfile.ZipFile, "open", inject_foreign_file)
+    with pytest.raises(OSError, match="injected extraction failure"):
+        extract_apk_native.extract_native_libraries([apk], output)
+
+    assert (output / "foreign.txt").read_text(encoding="utf-8") == "leave me"
+    assert not (output / "base.apk/arm64-v8a/libfirst.so").exists()
