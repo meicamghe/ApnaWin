@@ -55,6 +55,16 @@ class FakeSSHClient:
         self.transport.active = False
 
 
+def _read_exact(stream, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = stream.recv(size - len(data))
+        if not chunk:
+            raise OSError("unexpected EOF in test stream")
+        data.extend(chunk)
+    return bytes(data)
+
+
 @pytest.fixture
 def ssh_profile():
     return ConnectionProfile("SSH", Transport.SSH, "ssh.example.org", 443)
@@ -87,13 +97,13 @@ def test_ssh_engine_authenticates_and_starts_loopback_socks(ssh_profile, fake_pa
     assert proxy.recv(2) == b"\x05\x00"
     host = b"example.org"
     proxy.sendall(b"\x05\x01\x00\x03" + bytes([len(host)]) + host + (443).to_bytes(2, "big"))
-    assert proxy.recv(10) == b"\x05\x00\x00\x01" + bytes(6)
+    assert _read_exact(proxy, 10) == b"\x05\x00\x00\x01" + bytes(6)
 
     remote_channel, peer = fake_paramiko.transport.channels[0]
     proxy.sendall(b"hello")
-    assert peer.recv(5) == b"hello"
+    assert _read_exact(peer, 5) == b"hello"
     peer.sendall(b"world")
-    assert proxy.recv(5) == b"world"
+    assert _read_exact(proxy, 5) == b"world"
     proxy.close()
     peer.close()
     engine.disconnect()
