@@ -186,6 +186,7 @@ class XrayConnectWorker(QThread):
                 program_files_helper_path(),
                 self.config_store_path,
                 self.profile_name,
+                readiness_timeout=45.0,
             )
         except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
