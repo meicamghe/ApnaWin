@@ -203,5 +203,5 @@ def test_inventory_rejects_symlink_input_before_reading_target(tmp_path):
         link.symlink_to(target)
     except (OSError, NotImplementedError):
         pytest.skip("symlinks unavailable")
-    with pytest.raises(ValueError, match="non-symlink regular file"):
+    with pytest.raises(ValueError, match="symbolic links are not accepted"):
         inspect_apk(link)
