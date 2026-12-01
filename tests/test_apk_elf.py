@@ -1518,3 +1518,21 @@ def test_native_library_inspection_rejects_unsafe_inventory_member_names(tmp_pat
             apk,
             [{"abi": abi, "library_name": library, "file_size_bytes": 10}],
         )
+
+
+def test_native_library_inspection_rejects_special_file_zip_member(tmp_path):
+    import stat
+
+    apk = tmp_path / "special-native.apk"
+    member = zipfile.ZipInfo("lib/arm64-v8a/libengine.so")
+    member.create_system = 3
+    member.external_attr = (stat.S_IFIFO | 0o600) << 16
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr(member, b"not-an-elf")
+
+    result = inspect_apk_native_libraries(
+        apk,
+        [{"abi": "arm64-v8a", "library_name": "libengine.so", "file_size_bytes": 10}],
+    )
+    assert result["libraries"][0]["inspection_status"] == "invalid_or_unreadable"
+    assert result["bytes_read_in_memory"] == 0
