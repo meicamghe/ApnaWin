@@ -208,7 +208,7 @@ class XrayConfigStore:
             raw = read_regular_file(
                 self.path,
                 _MAX_STORE_BYTES,
-                unsafe_message="Encrypted Xray config store must be a non-symlink regular file",
+                unsafe_message="Encrypted Xray config store must be a regular file; symbolic links are not allowed",
                 oversized_message="Encrypted Xray config store exceeds its size limit",
             )
         except FileNotFoundError:
