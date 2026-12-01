@@ -1,8 +1,4 @@
-"""Native desktop shell with SSH SOCKS5 forwarding and local profile management.
-
-Full-tunnel Xray/VPN connection remains disabled pending its Windows route/TUN
-supervisor integration; SSH profiles provide a per-application SOCKS5 proxy.
-"""
+"""Native desktop shell with SSH SOCKS5 and elevated Xray TUN connection modes."""
 
 import sys
 from html import escape
@@ -31,6 +27,7 @@ from PySide6.QtWidgets import (
 from apnawin.domain.profile import ConnectionProfile, Transport
 from apnawin.engines.ssh_forward import SSHForwardEngine
 from apnawin.engines.xray_process import MAX_XRAY_CONFIG_BYTES
+from apnawin.services.elevated_xray import ElevatedXrayProcess, program_files_helper_path
 from apnawin.storage.profile_store import load_profiles, save_profiles
 from apnawin.storage.xray_config_store import XrayConfigStore
 
@@ -326,6 +323,9 @@ class MainWindow(QMainWindow):
         self.remove_button.setEnabled(editable)
         if not selected:
             self.import_xray_config_button.setEnabled(False)
+            connected = self.ssh_engine is not None or self.xray_process is not None
+            self.connect_button.setEnabled(connected)
+            self.connect_button.setText("Disconnect" if connected else "Connect")
             self.profile_details.setText("No profile selected.")
             return
         profile = self.profiles[row]
@@ -462,13 +462,12 @@ class MainWindow(QMainWindow):
         enabled = False
         if 0 <= row < len(self.profiles):
             profile = self.profiles[row]
-            enabled = (
-                profile.transport == Transport.SSH
-                or (
-                    profile.transport == Transport.XRAY
-                    and self.xray_config_store.has_config(profile.name)
-                )
-            )
+            enabled = profile.transport == Transport.SSH
+            if profile.transport == Transport.XRAY:
+                try:
+                    enabled = self.xray_config_store.has_config(profile.name)
+                except (OSError, ValueError):
+                    enabled = False
         self.connect_button.setEnabled(enabled)
 
     def _xray_worker_finished(self) -> None:
@@ -513,13 +512,13 @@ class MainWindow(QMainWindow):
                 pass
             self.xray_process = None
         if self.ssh_worker is not None and self.ssh_worker.isRunning():
-            self.ssh_worker.wait(40000)
+            self.ssh_worker.wait()
             try:
                 self.ssh_worker.engine.disconnect()
             except Exception:
                 pass
         if self.xray_worker is not None and self.xray_worker.isRunning():
-            self.xray_worker.wait(40000)
+            self.xray_worker.wait()
             if self.xray_worker.process is not None:
                 try:
                     self.xray_worker.process.close()
