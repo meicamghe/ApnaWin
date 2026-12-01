@@ -16,6 +16,7 @@ from apnawin.storage._safe_file import read_regular_file
 
 _FORMAT_VERSION = 1
 MAX_PROFILE_FILE_BYTES = 1024 * 1024
+_MAX_PROFILE_JSON_DEPTH = 32
 _REQUIRED_KEYS = {"name", "transport", "endpoint_host", "endpoint_port"}
 
 
@@ -30,6 +31,30 @@ def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]
 
 def _reject_nonstandard_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def _check_json_nesting_depth(text: str) -> None:
+    """Bound JSON container nesting before the recursive decoder."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == chr(92):
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > _MAX_PROFILE_JSON_DEPTH:
+                raise ValueError("Profile JSON exceeds the nesting limit")
+        elif character in "]}":
+            depth -= 1
 
 
 def save_profiles(path: str | Path, profiles: Iterable[ConnectionProfile]) -> None:
@@ -89,6 +114,7 @@ def load_profiles(path: str | Path) -> list[ConnectionProfile]:
         raise ValueError("Profile file must contain valid UTF-8") from exc
 
     try:
+        _check_json_nesting_depth(document)
         payload = json.loads(
             document,
             object_pairs_hook=_reject_duplicate_keys,
@@ -96,6 +122,8 @@ def load_profiles(path: str | Path) -> list[ConnectionProfile]:
         )
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid profile JSON: {exc.msg}") from exc
+    except RecursionError as exc:
+        raise ValueError("Profile JSON nesting is too deep") from exc
 
     if not isinstance(payload, dict):
         raise ValueError("Profile document must be a JSON object")
