@@ -1222,7 +1222,7 @@ def test_linkage_scanner_ignores_full_and_inline_smali_comments_but_preserves_ha
     )
     report = apk_dex._parse_dex_linkage_evidence(output)
     row = report["methods_with_evidence"][0]
-    assert row["system_load_calls"] == 1
+    assert row["invocation_counts"]["system_load"] == 1
     assert row["system_load_path_basenames"] == ["libreal.so"]
     assert row["native_library_literals"] == ["libreal.so"]
 
