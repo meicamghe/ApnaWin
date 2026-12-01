@@ -654,3 +654,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: APK inventory, native ELF inspection, and standalone native inventory now include O_NONBLOCK where available so FIFO/special-file inputs cannot hang before fstat. ELF inspection additionally requires a regular file, caps APK size at 2 GiB, and verifies its file snapshot after archive processing. FIFO regression tests were added; not run.
 
 - 2026-12-01 follow-up: apk_tool.run_apkanalyzer now caps reader-thread joins after the direct-process timeout path too. A descendant that deliberately escapes the analyzer process group and retains stdout/stderr can no longer block the caller indefinitely; a POSIX regression test cleans up its escaped child. Test not run.
+
+- 2026-12-01 follow-up: tools/analyze_native_fingerprints.py now reads manifest and extracted native members through bounded no-follow/nonblocking descriptors where supported, requires regular files, and checks file snapshots before/after reads. Symlink and FIFO regression tests were added; not run. Platforms without O_NOFOLLOW retain a pre-open symlink-swap limitation.
