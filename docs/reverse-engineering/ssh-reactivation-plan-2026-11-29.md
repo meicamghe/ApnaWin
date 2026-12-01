@@ -74,3 +74,5 @@ SSH is complete only when an authorized, reproducible test demonstrates successf
 - The GUI now enables Connect for SSH profiles, runs connection establishment off the UI thread, displays the local SOCKS5 endpoint, and supports disconnect/close cleanup.
 - Added Paramiko as a runtime dependency and synthetic tests for SSH lifecycle, SOCKS5 CONNECT relay and UI profile gating.
 - Scope: this is a functional standards-based SSH dynamic proxy, not a system-wide Windows TUN/VPN. It does not yet reproduce APNA-specific payload injection or proprietary/non-standard SSH behavior. Real endpoint authentication and traffic tests are still required; tests have been authored but not executed here.
+
+- Added a local end-to-end integration fixture using a real Paramiko SSH server, password authentication, host-key persistence, SOCKS5 CONNECT and TCP echo forwarding. It is authored but has not been run.
