@@ -272,3 +272,5 @@ A source-tree audit found a documentation/source mismatch:
 
 
 - Further timeout audit: the post-parent-exit pipe-drain branch still used an unbounded POSIX reader join after attempting to kill the original process group. A deliberately escaped child can survive that group kill while retaining the pipe. All reader joins in this branch are now capped at one second, and a regression test covers the parent-exited/escaped-child case. Test not run.
+
+- Regression coverage follow-up: added tests that hide the initial Path.is_symlink() result and verify O_NOFOLLOW still rejects symlinked fingerprint manifests and library files; also covered FIFO APK input in the standalone native inventory and symlink output-directory rejection in extraction. Tests not run.
