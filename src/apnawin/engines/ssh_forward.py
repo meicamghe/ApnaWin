@@ -5,7 +5,6 @@ proxy. It is an SSH proxy, not a system-wide Windows TUN/VPN adapter.
 """
 from __future__ import annotations
 
-import select
 import socket
 import socketserver
 import threading
@@ -29,17 +28,43 @@ def _recv_exact(stream: socket.socket, size: int) -> bytes:
     return bytes(data)
 
 
-def _relay(left: socket.socket, right) -> None:
-    while True:
-        readable, _, exceptional = select.select([left, right], [], [left, right], None)
-        if exceptional or not readable:
-            return
-        for source in readable:
+def _shutdown_write(stream) -> None:
+    try:
+        shutdown_write = getattr(stream, "shutdown_write", None)
+        if callable(shutdown_write):
+            shutdown_write()
+        else:
+            stream.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+
+
+def _copy_stream(source, destination) -> None:
+    try:
+        while True:
             data = source.recv(65536)
             if not data:
                 return
-            destination = right if source is left else left
             destination.sendall(data)
+    except OSError:
+        return
+    finally:
+        _shutdown_write(destination)
+
+
+def _relay(left: socket.socket, right) -> None:
+    # Paramiko channels are not selectable with select() on Windows. Two
+    # directional pumps preserve full-duplex TCP and half-close semantics.
+    upstream = threading.Thread(
+        target=_copy_stream, args=(left, right), name="ApnaWin-SSH-Up", daemon=True
+    )
+    downstream = threading.Thread(
+        target=_copy_stream, args=(right, left), name="ApnaWin-SSH-Down", daemon=True
+    )
+    upstream.start()
+    downstream.start()
+    upstream.join()
+    downstream.join()
 
 
 class _SocksHandler(socketserver.BaseRequestHandler):
