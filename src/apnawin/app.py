@@ -378,6 +378,10 @@ class MainWindow(QMainWindow):
 
 
     def _toggle_connection(self) -> None:
+        if self.ssh_engine is None and self.xray_process is None and (
+            self.ssh_worker is not None or self.xray_worker is not None
+        ):
+            return
         if self.ssh_engine is not None:
             try:
                 self.ssh_engine.disconnect()
@@ -467,20 +471,11 @@ class MainWindow(QMainWindow):
         self.profile_list.setEnabled(True)
         self.status_label.setText(f"Xray connection failed: {message}")
         self.connect_button.setText("Connect")
-        row = self.profile_list.currentRow()
-        enabled = False
-        if 0 <= row < len(self.profiles):
-            profile = self.profiles[row]
-            enabled = profile.transport == Transport.SSH
-            if profile.transport == Transport.XRAY:
-                try:
-                    enabled = self.xray_config_store.has_config(profile.name)
-                except (OSError, ValueError):
-                    enabled = False
-        self.connect_button.setEnabled(enabled)
+        self.connect_button.setEnabled(False)
 
     def _xray_worker_finished(self) -> None:
         self.xray_worker = None
+        self._show_selected_profile(self.profile_list.currentRow())
 
     def _ssh_connected(self, engine: SSHForwardEngine) -> None:
         self.ssh_engine = engine
@@ -504,13 +499,11 @@ class MainWindow(QMainWindow):
         self.profile_list.setEnabled(True)
         self.status_label.setText(f"SSH connection failed: {message}")
         self.connect_button.setText("Connect")
-        row = self.profile_list.currentRow()
-        self.connect_button.setEnabled(
-            0 <= row < len(self.profiles) and self.profiles[row].transport == Transport.SSH
-        )
+        self.connect_button.setEnabled(False)
 
     def _ssh_worker_finished(self) -> None:
         self.ssh_worker = None
+        self._show_selected_profile(self.profile_list.currentRow())
 
     def closeEvent(self, event) -> None:
         if self.ssh_engine is not None:
