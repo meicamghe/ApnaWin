@@ -269,3 +269,6 @@ A source-tree audit found a documentation/source mismatch:
 - Both manifest and extracted library reads now use a bounded descriptor helper with O_NOFOLLOW and O_NONBLOCK where available, fstat regular-file checks, a sentinel read, and before/after device/inode/size/mtime/ctime consistency checks.
 - Added tests for symlinked manifests, symlinked library members, and FIFO library members. Tests not run.
 - On platforms without O_NOFOLLOW, the pre-open symlink check remains but cannot provide the same atomic race protection.
+
+
+- Further timeout audit: the post-parent-exit pipe-drain branch still used an unbounded POSIX reader join after attempting to kill the original process group. A deliberately escaped child can survive that group kill while retaining the pipe. All reader joins in this branch are now capped at one second, and a regression test covers the parent-exited/escaped-child case. Test not run.
