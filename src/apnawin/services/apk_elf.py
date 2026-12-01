@@ -636,12 +636,12 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
     path = Path(apk_path)
     try:
         if path.is_symlink():
-            raise OSError("symbolic-link APK inputs are not accepted")
+            raise ValueError("APK symbolic links are not accepted")
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(path, flags)
         stream = os.fdopen(descriptor, "rb")
     except OSError as exc:
-        raise ValueError("APK path must refer to an existing non-symlink regular file") from exc
+        raise ValueError("APK path must refer to an existing regular file") from exc
     with stream:
         try:
             archive = zipfile.ZipFile(stream)
