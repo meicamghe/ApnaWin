@@ -660,3 +660,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 follow-up: a final process-runner review found the post-parent-exit drain branch still joined POSIX reader threads without a timeout. It now caps those joins at one second even if a descendant escaped the process group. Added a parent-exited/escaped-child regression test; not run.
 
 - 2026-12-01 regression coverage follow-up: fingerprint tests now exercise symlink-swap resistance for both manifest and library descriptors on O_NOFOLLOW hosts. Standalone native inventory has a FIFO nonblocking regression test, and extraction has an output-directory symlink rejection test. Tests not run.
+
+- 2026-12-01 follow-up: tools/recover_go_pclntab.py now requires Go functab function-record offsets to be strictly increasing as well as PC-entry offsets. This rejects duplicate/backward _func record reuse; a regression test was added. Test not run.
