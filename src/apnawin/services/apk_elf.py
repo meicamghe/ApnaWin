@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import lzma
+import os
 import struct
 import zipfile
 import zlib
@@ -632,51 +633,61 @@ def inspect_apk_native_libraries(apk_path: str | Path, libraries: list[dict[str,
     results = []
     total_bytes = 0
     skipped = 0
+    path = Path(apk_path)
     try:
-        archive = zipfile.ZipFile(apk_path)
-    except (OSError, zipfile.BadZipFile) as exc:
-        raise ValueError("APK is not a readable ZIP archive") from exc
-    with archive:
-        for item in libraries:
-            if len(results) >= _MAX_ANALYZED_LIBRARIES:
-                skipped += 1
-                continue
-            name = f"lib/{item['abi']}/{item['library_name']}"
-            size = item.get("file_size_bytes")
-            base = {
-                "abi": item["abi"],
-                "library_name": item["library_name"],
-                "apk_member": name,
-            }
-            if type(size) is not int or size < 0 or size > _MAX_ELF_BYTES:
-                results.append({**base, "inspection_status": "skipped_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
-                skipped += 1
-                continue
-            if total_bytes + size > _MAX_TOTAL_ELF_BYTES:
-                results.append({**base, "inspection_status": "skipped_total_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
-                skipped += 1
-                continue
-            try:
-                with archive.open(name, "r") as member:
-                    data = member.read(_MAX_ELF_BYTES + 1)
-                # Account for every byte read, including malformed ELF members.
-                # Otherwise repeated parser failures could bypass the aggregate
-                # I/O budget because the counter advanced only after parsing.
-                total_bytes += len(data)
-                if len(data) > _MAX_ELF_BYTES or len(data) != size:
-                    raise ValueError("native library size does not match bounded metadata")
-                member_sha256 = hashlib.sha256(data).hexdigest()
-                parsed = inspect_elf_bytes(data)
-                results.append({
-                    **base,
-                    "file_size_bytes": len(data),
-                    "member_sha256": member_sha256,
-                    **parsed,
-                    **_abi_compatibility(item["abi"], parsed),
-                })
-            except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile, EOFError, zlib.error, lzma.LZMAError):
-                results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
-                skipped += 1
+        if path.is_symlink():
+            raise OSError("symbolic-link APK inputs are not accepted")
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(path, flags)
+        stream = os.fdopen(descriptor, "rb")
+    except OSError as exc:
+        raise ValueError("APK path must refer to an existing non-symlink regular file") from exc
+    with stream:
+        try:
+            archive = zipfile.ZipFile(stream)
+        except (OSError, zipfile.BadZipFile) as exc:
+            raise ValueError("APK is not a readable ZIP archive") from exc
+        with archive:
+            for item in libraries:
+                if len(results) >= _MAX_ANALYZED_LIBRARIES:
+                    skipped += 1
+                    continue
+                name = f"lib/{item['abi']}/{item['library_name']}"
+                size = item.get("file_size_bytes")
+                base = {
+                    "abi": item["abi"],
+                    "library_name": item["library_name"],
+                    "apk_member": name,
+                }
+                if type(size) is not int or size < 0 or size > _MAX_ELF_BYTES:
+                    results.append({**base, "inspection_status": "skipped_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
+                    skipped += 1
+                    continue
+                if total_bytes + size > _MAX_TOTAL_ELF_BYTES:
+                    results.append({**base, "inspection_status": "skipped_total_size_limit", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
+                    skipped += 1
+                    continue
+                try:
+                    with archive.open(name, "r") as member:
+                        data = member.read(_MAX_ELF_BYTES + 1)
+                    # Account for every byte read, including malformed ELF members.
+                    # Otherwise repeated parser failures could bypass the aggregate
+                    # I/O budget because the counter advanced only after parsing.
+                    total_bytes += len(data)
+                    if len(data) > _MAX_ELF_BYTES or len(data) != size:
+                        raise ValueError("native library size does not match bounded metadata")
+                    member_sha256 = hashlib.sha256(data).hexdigest()
+                    parsed = inspect_elf_bytes(data)
+                    results.append({
+                        **base,
+                        "file_size_bytes": len(data),
+                        "member_sha256": member_sha256,
+                        **parsed,
+                        **_abi_compatibility(item["abi"], parsed),
+                    })
+                except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile, EOFError, zlib.error, lzma.LZMAError):
+                    results.append({**base, "inspection_status": "invalid_or_unreadable", "abi_compatible": None, "abi_compatibility_status": "not_checked"})
+                    skipped += 1
     return {
         "libraries": results,
         "libraries_inspected": sum(item.get("inspection_status") in ("complete", "no_dynamic_symbol_table") for item in results),
