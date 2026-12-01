@@ -729,3 +729,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - Added Paramiko runtime dependency, PyInstaller collection flags, README/engine-contract/SSH-plan updates, and tests for connection lifecycle, SOCKS5 relay, authentication failure, key passphrase loading and UI gating.
 - This is a general SSH dynamic proxy, not yet APNA's proprietary SSH+payload behavior and not a system-wide VPN. A working APNA connection still depends on matching the APK's actual connection mode and testing against an authorized server profile.
 - Tests and Windows packaging have not been run in this session. No workflow was dispatched, no executable was produced, and no main merge was made.
+
+- SSH test expansion: added a local real-Paramiko server integration test covering password authentication, TOFU host-key persistence, SOCKS5 CONNECT and TCP echo data relay. Added retry coverage for disconnect cleanup failure and kept SOCKS relays alive while idle. Tests remain unexecuted.
