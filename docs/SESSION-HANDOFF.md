@@ -636,3 +636,5 @@ Validation status: source and test files were re-fetched from the branch and key
 - The external GoReSym moduledata scanner patch is a candidate fix only; it has not been applied to GoReSym, built, or tested against libudpqtwo.so.
 - Current APNA UDPQ evidence strongly indicates StarUDP/Hysteria-v1-derived QUIC family lineage, but APNA's actual ALPN, SNI, authentication, rate/packet settings, process owner and live provider acceptance remain unresolved.
 - No Codespaces, CI, Windows build, native binary execution, protected-DEX bypass, PR, merge or main-branch change was performed.
+
+- Added the proposed GoReSym v3.4.1 same-section moduledata-scan patch artifact and a static integrity test. The patch now includes a virtual-address overflow guard and six Go regression fixtures. It remains unapplied to upstream GoReSym and unexecuted.
