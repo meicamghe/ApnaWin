@@ -158,3 +158,37 @@ def test_rejects_boolean_manifest_size(tmp_path):
     path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="unsafe row"):
         analyze_native_fingerprints(tmp_path)
+
+
+def test_rejects_symlinked_manifest(tmp_path):
+    _fixture(tmp_path)
+    real_manifest = tmp_path / "real-manifest.json"
+    (tmp_path / "manifest.json").rename(real_manifest)
+    (tmp_path / "manifest.json").symlink_to(real_manifest)
+    with pytest.raises(ValueError, match="manifest is missing or unsafe"):
+        analyze_native_fingerprints(tmp_path)
+
+
+def test_rejects_symlinked_library_file(tmp_path):
+    _fixture(tmp_path)
+    real_library = tmp_path / "base.apk/arm64-v8a/libengine-real.so"
+    library = tmp_path / "base.apk/arm64-v8a/libengine.so"
+    library.rename(real_library)
+    library.symlink_to(real_library)
+    with pytest.raises(ValueError, match="missing or unsafe"):
+        analyze_native_fingerprints(tmp_path)
+
+
+@pytest.mark.skipif(
+    not hasattr(__import__("os"), "mkfifo") or not hasattr(__import__("os"), "O_NONBLOCK"),
+    reason="host lacks nonblocking FIFO support",
+)
+def test_rejects_fifo_library_without_blocking(tmp_path):
+    import os
+
+    _fixture(tmp_path)
+    library = tmp_path / "base.apk/arm64-v8a/libengine.so"
+    library.unlink()
+    os.mkfifo(library)
+    with pytest.raises(ValueError, match="missing or unsafe"):
+        analyze_native_fingerprints(tmp_path)
