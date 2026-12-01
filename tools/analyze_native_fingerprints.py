@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import stat
 import re
 import sys
 from pathlib import Path
@@ -134,20 +136,50 @@ def _reject_constant(value: str) -> None:
     raise ValueError(f"native extraction manifest contains invalid JSON constant: {value}")
 
 
+
+def _read_regular_file(path: Path, limit: int, unsafe_message: str, oversized_message: str) -> bytes:
+    """Read one bounded regular file through a no-follow descriptor."""
+    if path.is_symlink():
+        raise ValueError(unsafe_message)
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        raise ValueError(unsafe_message) from exc
+    with os.fdopen(descriptor, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError(unsafe_message)
+        if before.st_size > limit:
+            raise ValueError(oversized_message)
+        data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError(oversized_message)
+        after = os.fstat(stream.fileno())
+        before_state = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+        after_state = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+        if before_state != after_state or len(data) != after.st_size:
+            raise ValueError(unsafe_message)
+        return data
+
+
 def analyze_native_fingerprints(extraction_dir: str | Path) -> dict[str, Any]:
     root = Path(extraction_dir)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("extraction directory must be a real directory")
     manifest_path = root / "manifest.json"
-    if manifest_path.is_symlink() or not manifest_path.is_file():
-        raise ValueError("native extraction manifest is missing or unsafe")
     try:
-        # Read with a sentinel byte so concurrent file growth cannot bypass
-        # the manifest cap between stat() and read_text().
-        with manifest_path.open("rb") as stream:
-            manifest_bytes = stream.read(_MAX_MANIFEST_BYTES + 1)
-        if len(manifest_bytes) > _MAX_MANIFEST_BYTES:
-            raise ValueError("native extraction manifest exceeds the analysis limit")
+        manifest_bytes = _read_regular_file(
+            manifest_path,
+            _MAX_MANIFEST_BYTES,
+            "native extraction manifest is missing or unsafe",
+            "native extraction manifest exceeds the analysis limit",
+        )
         manifest_text = manifest_bytes.decode("utf-8")
         _check_json_depth(manifest_text)
         manifest = json.loads(
@@ -209,14 +241,16 @@ def analyze_native_fingerprints(extraction_dir: str | Path) -> dict[str, Any]:
             or not resolved_path.is_file()
         ):
             raise ValueError("an extracted native library is missing or unsafe")
-        actual_size = path.stat().st_size
-        if actual_size > _MAX_FILE_BYTES:
-            raise ValueError("native analysis exceeds the configured size limit")
+        data = _read_regular_file(
+            path,
+            _MAX_FILE_BYTES,
+            "an extracted native library is missing or unsafe",
+            "native analysis exceeds the configured size limit",
+        )
+        actual_size = len(data)
         total += actual_size
         if total > _MAX_TOTAL_BYTES:
             raise ValueError("native analysis exceeds the configured size limit")
-        with path.open("rb") as stream:
-            data = stream.read(_MAX_FILE_BYTES + 1)
         if (
             len(data) != expected_size or len(data) != actual_size
             or hashlib.sha256(data).hexdigest() != expected_hash
