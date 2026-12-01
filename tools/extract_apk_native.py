@@ -56,7 +56,12 @@ def extract_native_libraries(
                 for item in (row for row in report["libraries"] if row["apk"] == apk_name):
                     abi = item["abi"]
                     library = item["library"]
-                    if not _SAFE_COMPONENT.fullmatch(abi) or not _SAFE_COMPONENT.fullmatch(library):
+                    if (
+                        not _SAFE_COMPONENT.fullmatch(abi)
+                        or abi in {".", ".."}
+                        or not _SAFE_COMPONENT.fullmatch(library)
+                        or library in {".", ".."}
+                    ):
                         raise ValueError("native member path contains an unsafe component")
                     apk_dir = root / apk_name
                     apk_dir.mkdir(parents=True, exist_ok=True)
