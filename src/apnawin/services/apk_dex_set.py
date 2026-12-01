@@ -36,8 +36,8 @@ def inspect_apk_dex_set(
     ):
         raise ValueError("apkanalyzer timeout is outside the allowed range")
     paths = sorted((Path(path) for path in apk_paths), key=lambda path: path.name)
-    if any(not path.is_file() for path in paths):
-        raise ValueError("every APK split must be an existing regular file")
+    if any(path.is_symlink() or not path.is_file() for path in paths):
+        raise ValueError("every APK split must be an existing non-symlink regular file")
     names = [path.name for path in paths]
     if len(names) != len(set(names)):
         raise ValueError("APK split basenames must be unique")
