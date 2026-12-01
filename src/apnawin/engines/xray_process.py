@@ -18,10 +18,12 @@ from dataclasses import dataclass
 
 
 MAX_XRAY_CONFIG_BYTES = 16 * 1024 * 1024
+MAX_XRAY_JSON_DEPTH = 64
 from pathlib import Path
 
 from apnawin.domain.profile import ConnectionProfile, Transport
 from apnawin.engines.windows_job import WindowsJobProcess, WindowsJobError
+from apnawin.storage._safe_file import read_regular_file
 
 
 def _unique_json_object(pairs: list[tuple[str, object]]) -> dict:
@@ -37,6 +39,30 @@ def _unique_json_object(pairs: list[tuple[str, object]]) -> dict:
 def _reject_json_constant(value: str) -> None:
     """Reject JavaScript-style non-finite values accepted by json.loads by default."""
     raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def _check_json_nesting_depth(text: str) -> None:
+    """Bound JSON container nesting before the recursive standard-library decoder."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == chr(92):
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > MAX_XRAY_JSON_DEPTH:
+                raise ValueError("Xray config exceeds the JSON nesting limit")
+        elif character in "]}":
+            depth -= 1
 
 
 class XrayProcessError(RuntimeError):
@@ -290,16 +316,20 @@ class XrayProcessRunner:
 
     def _read_config(self) -> dict:
         try:
-            with self.config_path.open("rb") as stream:
-                raw_config = stream.read(MAX_XRAY_CONFIG_BYTES + 1)
-            if len(raw_config) > MAX_XRAY_CONFIG_BYTES:
-                raise ValueError("Xray config exceeds the maximum supported size")
+            raw_config = read_regular_file(
+                self.config_path,
+                MAX_XRAY_CONFIG_BYTES,
+                unsafe_message="Xray config must be a non-symlink regular file",
+                oversized_message="Xray config exceeds the maximum supported size",
+            )
+            config_text = raw_config.decode("utf-8")
+            _check_json_nesting_depth(config_text)
             config = json.loads(
-                raw_config.decode("utf-8"),
+                config_text,
                 object_pairs_hook=_unique_json_object,
                 parse_constant=_reject_json_constant,
             )
-        except (OSError, UnicodeError, ValueError) as exc:
+        except (OSError, UnicodeError, ValueError, RecursionError) as exc:
             raise ValueError("Xray config must be readable UTF-8 JSON within the size limit") from exc
         if not isinstance(config, dict):
             raise ValueError("Xray config root must be a JSON object")
