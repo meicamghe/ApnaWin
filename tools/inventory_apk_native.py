@@ -57,7 +57,8 @@ def inventory_native_libraries(apk_paths: list[str | Path]) -> dict[str, Any]:
                 if not match:
                     continue
                 if (
-                    info.flag_bits & 1
+                    match.group(1) in {".", ".."}
+                    or info.flag_bits & 1
                     or stat.S_ISLNK(info.external_attr >> 16)
                     or info.file_size > _MAX_NATIVE_MEMBER_BYTES
                 ):
