@@ -1154,7 +1154,7 @@ def test_linkage_scanner_does_not_keep_string_array_after_register_reuse():
         "    move-wide v0, v2",
         "    move-wide/from16 v0, v2",
         "    move-wide/16 v0, v2",
-        "    invoke-static {}, Lcom/example/Value;->get()J\\n    move-result-wide v0",
+        "    invoke-static {}, Lcom/example/Value;->get()J\n    move-result-wide v0",
         "    aget-wide v0, v2, v3",
         "    iget-wide v0, v2, Lcom/example/State;->value:J",
         "    sget-wide v0, Lcom/example/State;->value:J",
