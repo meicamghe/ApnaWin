@@ -683,3 +683,9 @@ Validation status: source and test files were re-fetched from the branch and key
 - 2026-12-01 repository artifact inventory clarification: GitHub directory metadata confirms base.apk plus ARM64, German, English, Persian and xxhdpi APK splits, and separately tracked loose native .so artifacts. This metadata does not prove loose .so files match APK ZIP members or that split DEX defines the missing service classes. Binary content retrieval returned empty payloads in this pass; no ZIP-member hash match or split DEX extraction was claimed. See the AB section in the parallel static audit update.
 
 - 2026-12-01 DEX wide-register overwrite hardening: linkage scanning now invalidates both halves of recognized wide DEX destinations (wide move/result/constant, wide array/field get, long/double arithmetic and conversions). Added regression coverage for const-wide, move-wide, add-long/2addr, move-result-wide and a String[] alias in the upper register. Tests authored, not executed; scanner remains linear/conservative rather than a full DEX data-flow engine.
+
+
+## Native ELF archive-member identity follow-up — 2026-12-01
+
+- `apk_elf.inspect_apk_native_libraries` now independently rejects duplicate ZIP member names, caps archive-directory entries, validates inventory ABI/library components, verifies the exact member is a regular non-symlink file with the expected size, and opens its `ZipInfo` object directly. This closes an ambiguity at the public inspection boundary even when the caller did not obtain its inventory from `inspect_apk`.
+- Regression tests cover duplicate archive names and traversal-like/invalid inventory components. Tests have not been executed.
