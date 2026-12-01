@@ -1027,3 +1027,38 @@ def test_dex_inspection_rejects_symlink_apk_before_tool_lookup(tmp_path, monkeyp
     )
     with pytest.raises(ValueError, match="symbolic links are not accepted"):
         apk_dex.inspect_apk_dex(link)
+
+def test_linkage_scanner_drops_register_facts_at_control_flow_boundaries():
+    output = (
+        ".method private branchLoad()V\\n"
+        '    const-string v0, "/data/app/lib/libdecoy.so"\\n'
+        "    if-eqz v1, :cond_0\\n"
+        "    invoke-static {v2}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        "    :cond_0\\n"
+        "    invoke-static {v0}, Ljava/lang/System;->load(Ljava/lang/String;)V\\n"
+        ".end method\\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["invocation_counts"] == {"system_load": 2}
+    assert row["system_load_path_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
+
+
+def test_linkage_scanner_drops_string_array_facts_at_branch_boundaries():
+    output = (
+        ".method private branchLaunch()V\\n"
+        "    const/4 v0, 0x1\\n"
+        "    new-array v2, v0, [Ljava/lang/String;\\n"
+        '    const-string v1, "libdecoy.so"\\n'
+        "    aput-object v1, v2, v0\\n"
+        "    goto :goto_0\\n"
+        "    :goto_0\\n"
+        "    invoke-direct {v3, v2}, Ljava/lang/ProcessBuilder;-><init>([Ljava/lang/String;)V\\n"
+        ".end method\\n"
+    )
+    report = apk_dex._parse_dex_linkage_evidence(output)
+    row = report["methods_with_evidence"][0]
+    assert row["invocation_counts"] == {"process_builder": 1}
+    assert row["process_builder_library_basenames"] == []
+    assert row["native_library_literals"] == ["libdecoy.so"]
